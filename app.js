@@ -2226,6 +2226,16 @@ handleClick=function(e){
   return handleClickBase210(e);
 };
 /* @@2.10-SECTIONS@@ */
+
+/* UI-06 · Mobiele aanwezigheid: bestaande groepen en statusvelden behouden. */
+const renderAttendanceBaseUI06=renderAttendance;
+renderAttendance=function(){
+  const original=renderAttendanceBaseUI06(),ev=trainingById(ui.attendanceId);
+  if(!ev||ev.teamId!==activeTeam().id||isCancelled(ev))return original;
+  const c=eventAttendanceCounts(ev),total=c.total,filled=c.filled;
+  const progress=total?Math.round(100*filled/total):0;
+  return `<div class="attendance-field-view"><section class="card attendance-field-progress"><h2>Registratievoortgang</h2><p>${filled} van ${total} ingevuld · ${Math.max(0,total-filled)} open</p><progress aria-label="Ingevulde aanwezigheidsregistraties" max="${Math.max(1,total)}" value="${filled}"></progress><span class="muted small">${progress}%</span></section>${original}</div>`;
+};
 document.addEventListener('click',handleClick);
 $('#quickAdd').onclick=()=>{if(ui.page==='players')editPlayer();else if(ui.page==='matches')editMatch();else if(ui.page==='exercises')editExercise();else if(ui.page==='notes')editNote();else if(ui.page==='tactics')editTactic();else openTrainingTemplateChooser()};
 $('#importFile').onchange=e=>{const f=e.target.files[0];if(f)importBackup(f);e.target.value=''};
