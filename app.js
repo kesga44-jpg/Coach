@@ -2226,6 +2226,18 @@ handleClick=function(e){
   return handleClickBase210(e);
 };
 /* @@2.10-SECTIONS@@ */
+
+/* UI-08 · Wedstrijddag: selectieoverzicht en bestaande acties. */
+const renderMatchDayBaseUI08=renderMatchDay;
+renderMatchDay=function(){
+  const original=renderMatchDayBaseUI08(),m=matchById(ui.matchId);
+  if(!m||m.teamId!==activeTeam().id)return original;
+  const starters=new Set(Object.values(m.lineup||{}).filter(Boolean));
+  const bench=new Set((m.benchIds||[]).filter(id=>id&&!starters.has(id)));
+  const warnings=selectionWarnings(m);
+  const panel=`<section class="card match-preparation"><p class="eyebrow">WEDSTRIJDVOORBEREIDING</p><h2>Selectie in beeld</h2><div class="grid three"><div class="summary-box"><span>Basis</span><strong>${starters.size}/11</strong></div><div class="summary-box"><span>Wissels</span><strong>${bench.size}</strong></div><div class="summary-box"><span>Aandachtspunten</span><strong>${warnings.length}</strong></div></div><p class="muted small">${warnings.length?'Bekijk de selectiecontrole hieronder.':'Geen aandachtspunten volgens de selectiecontrole.'}</p><div class="match-preparation-actions"><button class="btn primary" data-match-sheet="${esc(m.id)}">Wedstrijdblad openen</button><button class="btn secondary" data-go="matches">Opstelling beheren</button></div></section>`;
+  return original.replace('<section class="card focus-hero">',panel+'<section class="card focus-hero">');
+};
 document.addEventListener('click',handleClick);
 $('#quickAdd').onclick=()=>{if(ui.page==='players')editPlayer();else if(ui.page==='matches')editMatch();else if(ui.page==='exercises')editExercise();else if(ui.page==='notes')editNote();else if(ui.page==='tactics')editTactic();else openTrainingTemplateChooser()};
 $('#importFile').onchange=e=>{const f=e.target.files[0];if(f)importBackup(f);e.target.value=''};
