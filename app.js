@@ -1774,7 +1774,7 @@ handleClick=function(e){
    formaat als "Kennis exporteren"). Herstel vervangt de teamgegevens zoals voorheen, maar:
    - Kennis & Ontwikkeling wordt alleen AANGEVULD (dubbelen worden overgeslagen), nooit overschreven of verwijderd;
    - koppelingen naar versleutelde kennisbankoriginelen (knowledgeFiles) die lokaal bekend zijn blijven behouden. */
-const APP_VERSION='2.11.0';
+const APP_VERSION='2.11.1';
 const BACKUP_FORMAT='football_coach_backup';
 const BACKUP_FORMAT_VERSION=2;
 const BACKUP_MAX_BYTES=25*1024*1024;
@@ -2241,6 +2241,62 @@ renderDashboard=function(){
   const reflection=(state.coachReflections||[]).find(x=>x.teamId===activeTeam().id&&x.week===currentWeekKey());
   if(!reflection)actions.push('<button class="btn secondary" data-coach-reflection>Weekreflectie invullen</button>');
   return `<section class="card today-actions" aria-label="Coachacties"><div class="card-head"><div><p class="eyebrow">VANDAAG · ${esc(fmtDate(TODAY()))}</p><h2>Jouw volgende acties</h2></div></div><div class="today-action-list">${actions.length?actions.join(''):'<p class="muted">Geen openstaande voorbereidingsacties.</p>'}</div></section>`+renderDashboardBaseUI04();
+};
+
+/* UI-05 · Praktische spelersinformatie vóór waardering. */
+const renderPlayerProfileBaseUI05=renderPlayerProfilePage;
+renderPlayerProfilePage=function(){
+  const p=playerById(ui.playerId),original=renderPlayerProfileBaseUI05();
+  if(!p)return original;
+  const teamId=p.primaryTeamId||ui.teamId,pct=attendancePct(p.id,teamId),mt=matchTotals(p.id,teamId);
+  const goals=(p.idp?.goals||[]).filter(g=>(g.status||'Actief')==='Actief');
+  const due=goals.filter(g=>g.reviewDate&&g.reviewDate<=TODAY()).length;
+  const summary=`<section class="card player-coach-overview" aria-label="Speler in beeld"><p class="eyebrow">SPELER IN BEELD</p><h2>${esc(p.name)}</h2><div class="player-coach-facts"><div><span>Beschikbaarheid</span><strong>${esc(p.availabilityStatus||'Fit')}</strong>${p.availabilityUntil?`<small>Herbeoordeling: ${esc(fmtDate(p.availabilityUntil))}</small>`:''}</div><div><span>Trainingsopkomst</span><strong>${pct===null?'–':pct+'%'}</strong></div><div><span>Wedstrijdminuten</span><strong>${mt.minutes}</strong></div><div><span>Actieve doelen</span><strong>${goals.length}</strong><small>${due} te evalueren</small></div></div><button class="btn secondary" data-edit-idp="${esc(p.id)}">Ontwikkeldoel toevoegen</button></section>`;
+  return original.replace('<main class="player-profile-main">','<main class="player-profile-main">'+summary);
+};
+
+/* UI-06 · Mobiele aanwezigheid: bestaande groepen en statusvelden behouden. */
+const renderAttendanceBaseUI06=renderAttendance;
+renderAttendance=function(){
+  const original=renderAttendanceBaseUI06(),ev=trainingById(ui.attendanceId);
+  if(!ev||ev.teamId!==activeTeam().id||isCancelled(ev))return original;
+  const c=eventAttendanceCounts(ev),total=c.total,filled=c.filled;
+  const progress=total?Math.round(100*filled/total):0;
+  return `<div class="attendance-field-view"><section class="card attendance-field-progress"><h2>Registratievoortgang</h2><p>${filled} van ${total} ingevuld · ${Math.max(0,total-filled)} open</p><progress aria-label="Ingevulde aanwezigheidsregistraties" max="${Math.max(1,total)}" value="${filled}"></progress><span class="muted small">${progress}%</span></section>${original}</div>`;
+};
+
+/* UI-07 · Trainingsdag: planning en voorbereiding in één overzicht. */
+const renderTrainingDayBaseUI07=renderTrainingDay;
+renderTrainingDay=function(){
+  const original=renderTrainingDayBaseUI07(),t=trainingById(ui.trainingId);
+  if(!t||t.teamId!==activeTeam().id||isCancelled(t))return original;
+  const items=t.planItems||[],minutes=items.reduce((sum,item)=>sum+number(item.duration),0),c=eventAttendanceCounts(t);
+  const panel=`<section class="card training-preparation"><p class="eyebrow">TRAININGSVOORBEREIDING</p><h2>Training in één oogopslag</h2><div class="grid three"><div class="summary-box"><span>Oefeningen</span><strong>${items.length}</strong></div><div class="summary-box"><span>Geplande oefentijd</span><strong>${minutes} min</strong></div><div class="summary-box"><span>Registratie</span><strong>${c.filled}/${c.total}</strong></div></div><p class="muted small">${t.trainingObjective?'Doelstelling vastgelegd':'Nog geen trainingsdoelstelling vastgelegd'} · ${items.length?'Oefenplan aanwezig':'Oefenplan ontbreekt'}</p><div class="training-preparation-actions"><button class="btn secondary" data-training-open="${esc(t.id)}">Trainingsplan openen</button><button class="btn ghost" data-training-review="${esc(t.id)}">Evaluatie openen</button></div></section>`;
+  return original.replace('<section class="card focus-hero">',panel+'<section class="card focus-hero">');
+};
+
+/* UI-08 · Wedstrijddag: selectieoverzicht en bestaande acties. */
+const renderMatchDayBaseUI08=renderMatchDay;
+renderMatchDay=function(){
+  const original=renderMatchDayBaseUI08(),m=matchById(ui.matchId);
+  if(!m||m.teamId!==activeTeam().id)return original;
+  const starters=new Set(Object.values(m.lineup||{}).filter(Boolean));
+  const bench=new Set((m.benchIds||[]).filter(id=>id&&!starters.has(id)));
+  const warnings=selectionWarnings(m);
+  const panel=`<section class="card match-preparation"><p class="eyebrow">WEDSTRIJDVOORBEREIDING</p><h2>Selectie in beeld</h2><div class="grid three"><div class="summary-box"><span>Basis</span><strong>${starters.size}/11</strong></div><div class="summary-box"><span>Wissels</span><strong>${bench.size}</strong></div><div class="summary-box"><span>Aandachtspunten</span><strong>${warnings.length}</strong></div></div><p class="muted small">${warnings.length?'Bekijk de selectiecontrole hieronder.':'Geen aandachtspunten volgens de selectiecontrole.'}</p><div class="match-preparation-actions"><button class="btn primary" data-match-sheet="${esc(m.id)}">Wedstrijdblad openen</button><button class="btn secondary" data-go="matches">Opstelling beheren</button></div></section>`;
+  return original.replace('<section class="card focus-hero">',panel+'<section class="card focus-hero">');
+};
+
+/* UI-09 · Trainingsopkomst: vergelijk bestaande statistieken visueel. */
+const renderStatsBaseUI09=renderStats;
+renderStats=function(){
+  const team=activeTeam(),players=playersForTeam(team.id);
+  const all=state.trainings.filter(t=>t.teamId===team.id&&!isCancelled(t)&&t.date<=TODAY()).sort((a,b)=>b.date.localeCompare(a.date));
+  const recent=all.slice(0,8),season=teamAttendanceStatsForTrainings(all),last=teamAttendanceStatsForTrainings(recent);
+  const missing=players.filter(p=>!attendanceStatsForTrainings(p.id,all).filled).length;
+  const bar=(label,pct)=>`<div class="stats-comparison-row"><span>${label}</span><strong>${pct===null?'–':pct+'%'}</strong>${pct===null?'<small class="muted">Geen geregistreerde gegevens</small>':`<progress aria-label="${label}" max="100" value="${clamp(pct,0,100)}"></progress>`}</div>`;
+  const delta=season.pct===null||last.pct===null?null:last.pct-season.pct;
+  return `<section class="card stats-comparison"><p class="eyebrow">TRAININGSOPKOMST</p><h2>Seizoen en recente trainingen</h2>${bar('Hele seizoen',season.pct)}${bar('Laatste '+recent.length+' trainingen',last.pct)}<p class="muted small">${delta===null?'Nog onvoldoende gegevens voor vergelijking.':`Verschil: ${delta>0?'+':''}${delta} procentpunt.`} · ${missing} van ${players.length} spelers zonder ingevulde trainingsstatus.</p></section>`+renderStatsBaseUI09();
 };
 document.addEventListener('click',handleClick);
 $('#quickAdd').onclick=()=>{if(ui.page==='players')editPlayer();else if(ui.page==='matches')editMatch();else if(ui.page==='exercises')editExercise();else if(ui.page==='notes')editNote();else if(ui.page==='tactics')editTactic();else openTrainingTemplateChooser()};
