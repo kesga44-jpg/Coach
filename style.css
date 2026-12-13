@@ -292,3 +292,16 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 
 /* UI-09 */
 .stats-comparison{margin-bottom:16px}.stats-comparison-row{display:grid;grid-template-columns:1fr auto;gap:6px;margin:12px 0}.stats-comparison-row progress,.stats-comparison-row small{grid-column:1/-1}.stats-comparison-row progress{width:100%;height:14px;accent-color:var(--green)}
+
+/* UI-10 · Directe bedieningsfeedback, zonder verplichte beweging. */
+.btn:not(:disabled):active,.icon-btn:not(:disabled):active,.bottom-nav button:not(:disabled):active,.event-card:not(:disabled):active{filter:brightness(.92)}
+.btn:disabled,.icon-btn:disabled{cursor:not-allowed;opacity:.65}
+.event-card:focus-visible,.match-stat-player:focus-visible,.link-button:focus-visible{outline:3px solid var(--green-2);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){
+  .btn,.icon-btn,.event-card,.match-stat-player{transition:filter 120ms ease,box-shadow 120ms ease}
+}
+@media (hover:hover) and (pointer:fine){
+  .event-card:not(:disabled):hover,.match-stat-player:not(:disabled):hover{box-shadow:0 0 0 1px var(--control-focus)}
+}
+
+.today-actions summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--text)}.today-actions summary:focus-visible{outline:3px solid var(--green-2);outline-offset:2px}
