@@ -274,3 +274,6 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 @media(max-width:560px){
   .top-actions .icon-btn{width:44px;height:44px;flex-shrink:0}
 }
+
+/* UI-05 */
+.player-coach-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}.player-coach-facts>div{background:var(--surface-subtle);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px;overflow-wrap:anywhere}.player-coach-facts span,.player-coach-facts small{display:block;color:var(--muted);font-size:12px}.player-coach-facts strong{display:block;margin:4px 0}.player-coach-overview .btn{min-height:44px}@media(max-width:820px){.player-coach-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
