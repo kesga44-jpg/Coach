@@ -2226,6 +2226,16 @@ handleClick=function(e){
   return handleClickBase210(e);
 };
 /* @@2.10-SECTIONS@@ */
+
+/* UI-07 · Trainingsdag: planning en voorbereiding in één overzicht. */
+const renderTrainingDayBaseUI07=renderTrainingDay;
+renderTrainingDay=function(){
+  const original=renderTrainingDayBaseUI07(),t=trainingById(ui.trainingId);
+  if(!t||t.teamId!==activeTeam().id||isCancelled(t))return original;
+  const items=t.planItems||[],minutes=items.reduce((sum,item)=>sum+number(item.duration),0),c=eventAttendanceCounts(t);
+  const panel=`<section class="card training-preparation"><p class="eyebrow">TRAININGSVOORBEREIDING</p><h2>Training in één oogopslag</h2><div class="grid three"><div class="summary-box"><span>Oefeningen</span><strong>${items.length}</strong></div><div class="summary-box"><span>Geplande oefentijd</span><strong>${minutes} min</strong></div><div class="summary-box"><span>Registratie</span><strong>${c.filled}/${c.total}</strong></div></div><p class="muted small">${t.trainingObjective?'Doelstelling vastgelegd':'Nog geen trainingsdoelstelling vastgelegd'} · ${items.length?'Oefenplan aanwezig':'Oefenplan ontbreekt'}</p><div class="training-preparation-actions"><button class="btn secondary" data-training-open="${esc(t.id)}">Trainingsplan openen</button><button class="btn ghost" data-training-review="${esc(t.id)}">Evaluatie openen</button></div></section>`;
+  return original.replace('<section class="card focus-hero">',panel+'<section class="card focus-hero">');
+};
 document.addEventListener('click',handleClick);
 $('#quickAdd').onclick=()=>{if(ui.page==='players')editPlayer();else if(ui.page==='matches')editMatch();else if(ui.page==='exercises')editExercise();else if(ui.page==='notes')editNote();else if(ui.page==='tactics')editTactic();else openTrainingTemplateChooser()};
 $('#importFile').onchange=e=>{const f=e.target.files[0];if(f)importBackup(f);e.target.value=''};
