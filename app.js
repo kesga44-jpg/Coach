@@ -2226,6 +2226,18 @@ handleClick=function(e){
   return handleClickBase210(e);
 };
 /* @@2.10-SECTIONS@@ */
+
+/* UI-09 · Trainingsopkomst: vergelijk bestaande statistieken visueel. */
+const renderStatsBaseUI09=renderStats;
+renderStats=function(){
+  const team=activeTeam(),players=playersForTeam(team.id);
+  const all=state.trainings.filter(t=>t.teamId===team.id&&!isCancelled(t)&&t.date<=TODAY()).sort((a,b)=>b.date.localeCompare(a.date));
+  const recent=all.slice(0,8),season=teamAttendanceStatsForTrainings(all),last=teamAttendanceStatsForTrainings(recent);
+  const missing=players.filter(p=>!attendanceStatsForTrainings(p.id,all).filled).length;
+  const bar=(label,pct)=>`<div class="stats-comparison-row"><span>${label}</span><strong>${pct===null?'–':pct+'%'}</strong>${pct===null?'<small class="muted">Geen geregistreerde gegevens</small>':`<progress aria-label="${label}" max="100" value="${clamp(pct,0,100)}"></progress>`}</div>`;
+  const delta=season.pct===null||last.pct===null?null:last.pct-season.pct;
+  return `<section class="card stats-comparison"><p class="eyebrow">TRAININGSOPKOMST</p><h2>Seizoen en recente trainingen</h2>${bar('Hele seizoen',season.pct)}${bar('Laatste '+recent.length+' trainingen',last.pct)}<p class="muted small">${delta===null?'Nog onvoldoende gegevens voor vergelijking.':`Verschil: ${delta>0?'+':''}${delta} procentpunt.`} · ${missing} van ${players.length} spelers zonder ingevulde trainingsstatus.</p></section>`+renderStatsBaseUI09();
+};
 document.addEventListener('click',handleClick);
 $('#quickAdd').onclick=()=>{if(ui.page==='players')editPlayer();else if(ui.page==='matches')editMatch();else if(ui.page==='exercises')editExercise();else if(ui.page==='notes')editNote();else if(ui.page==='tactics')editTactic();else openTrainingTemplateChooser()};
 $('#importFile').onchange=e=>{const f=e.target.files[0];if(f)importBackup(f);e.target.value=''};
