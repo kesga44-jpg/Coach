@@ -274,3 +274,6 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 @media(max-width:560px){
   .top-actions .icon-btn{width:44px;height:44px;flex-shrink:0}
 }
+
+/* UI-08 */
+.match-preparation{margin-bottom:14px}.match-preparation .grid{margin:12px 0}.match-preparation-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.match-preparation-actions .btn{min-height:44px}@media(max-width:560px){.match-preparation-actions .btn{flex:1 1 100%}}
