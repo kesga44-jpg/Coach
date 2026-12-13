@@ -263,3 +263,14 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 /* 2.10 · toegankelijkheid: zichtbare toetsenbordfocus (zelfde kleuren, geen huisstijlwijziging) en minder beweging op verzoek */
 .btn:focus-visible,.icon-btn:focus-visible,.nav-item:focus-visible,.bottom-nav button:focus-visible,.prompt-chip:focus-visible,.list-row:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--green-2);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* UI-03: mobile navigation touch targets and safe-area clearance. */
+@media(max-width:860px){
+  .bottom-nav button{min-height:44px;min-width:0;justify-content:center}
+  .bottom-nav small{line-height:1.2;overflow-wrap:anywhere}
+  .content{padding-bottom:calc(110px + env(safe-area-inset-bottom, 0px))}
+  .bottom-nav button:focus-visible{outline-color:#fff;outline-offset:-3px}
+}
+@media(max-width:560px){
+  .top-actions .icon-btn{width:44px;height:44px;flex-shrink:0}
+}
