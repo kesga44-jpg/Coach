@@ -1774,7 +1774,7 @@ handleClick=function(e){
    formaat als "Kennis exporteren"). Herstel vervangt de teamgegevens zoals voorheen, maar:
    - Kennis & Ontwikkeling wordt alleen AANGEVULD (dubbelen worden overgeslagen), nooit overschreven of verwijderd;
    - koppelingen naar versleutelde kennisbankoriginelen (knowledgeFiles) die lokaal bekend zijn blijven behouden. */
-const APP_VERSION='2.11.1';
+const APP_VERSION='2.11.2';
 const BACKUP_FORMAT='football_coach_backup';
 const BACKUP_FORMAT_VERSION=2;
 const BACKUP_MAX_BYTES=25*1024*1024;
@@ -2298,6 +2298,21 @@ renderStats=function(){
   const delta=season.pct===null||last.pct===null?null:last.pct-season.pct;
   return `<section class="card stats-comparison"><p class="eyebrow">TRAININGSOPKOMST</p><h2>Seizoen en recente trainingen</h2>${bar('Hele seizoen',season.pct)}${bar('Laatste '+recent.length+' trainingen',last.pct)}<p class="muted small">${delta===null?'Nog onvoldoende gegevens voor vergelijking.':`Verschil: ${delta>0?'+':''}${delta} procentpunt.`} · ${missing} van ${players.length} spelers zonder ingevulde trainingsstatus.</p></section>`+renderStatsBaseUI09();
 };
+
+/* UI-11 · Lokale weergavevoorkeur voor coachacties. */
+const COACH_ACTIONS_PREF_UI11='football-coach-ui-actions-collapsed';
+function coachActionsCollapsedUI11(){try{return localStorage.getItem(COACH_ACTIONS_PREF_UI11)==='1'}catch{return false}}
+const renderDashboardBaseUI11=renderDashboard;
+renderDashboard=function(){
+  const original=renderDashboardBaseUI11();
+  const open=coachActionsCollapsedUI11()?'':' open';
+  return original.replace('<section class="card today-actions" aria-label="Coachacties">',`<section class="card today-actions" aria-label="Coachacties"><details data-ui11-coach-actions${open}><summary>Coachacties tonen of verbergen</summary>`).replace('</section>','</details></section>');
+};
+document.addEventListener('toggle',event=>{
+  const target=event.target;
+  if(!(target instanceof HTMLDetailsElement)||!target.hasAttribute('data-ui11-coach-actions'))return;
+  try{localStorage.setItem(COACH_ACTIONS_PREF_UI11,target.open?'0':'1')}catch{}
+},true);
 document.addEventListener('click',handleClick);
 $('#quickAdd').onclick=()=>{if(ui.page==='players')editPlayer();else if(ui.page==='matches')editMatch();else if(ui.page==='exercises')editExercise();else if(ui.page==='notes')editNote();else if(ui.page==='tactics')editTactic();else openTrainingTemplateChooser()};
 $('#importFile').onchange=e=>{const f=e.target.files[0];if(f)importBackup(f);e.target.value=''};
