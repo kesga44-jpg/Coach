@@ -2226,6 +2226,18 @@ handleClick=function(e){
   return handleClickBase210(e);
 };
 /* @@2.10-SECTIONS@@ */
+
+/* UI-05 · Praktische spelersinformatie vóór waardering. */
+const renderPlayerProfileBaseUI05=renderPlayerProfilePage;
+renderPlayerProfilePage=function(){
+  const p=playerById(ui.playerId),original=renderPlayerProfileBaseUI05();
+  if(!p)return original;
+  const teamId=p.primaryTeamId||ui.teamId,pct=attendancePct(p.id,teamId),mt=matchTotals(p.id,teamId);
+  const goals=(p.idp?.goals||[]).filter(g=>(g.status||'Actief')==='Actief');
+  const due=goals.filter(g=>g.reviewDate&&g.reviewDate<=TODAY()).length;
+  const summary=`<section class="card player-coach-overview" aria-label="Speler in beeld"><p class="eyebrow">SPELER IN BEELD</p><h2>${esc(p.name)}</h2><div class="player-coach-facts"><div><span>Beschikbaarheid</span><strong>${esc(p.availabilityStatus||'Fit')}</strong>${p.availabilityUntil?`<small>Herbeoordeling: ${esc(fmtDate(p.availabilityUntil))}</small>`:''}</div><div><span>Trainingsopkomst</span><strong>${pct===null?'–':pct+'%'}</strong></div><div><span>Wedstrijdminuten</span><strong>${mt.minutes}</strong></div><div><span>Actieve doelen</span><strong>${goals.length}</strong><small>${due} te evalueren</small></div></div><button class="btn secondary" data-edit-idp="${esc(p.id)}">Ontwikkeldoel toevoegen</button></section>`;
+  return original.replace('<main class="player-profile-main">','<main class="player-profile-main">'+summary);
+};
 document.addEventListener('click',handleClick);
 $('#quickAdd').onclick=()=>{if(ui.page==='players')editPlayer();else if(ui.page==='matches')editMatch();else if(ui.page==='exercises')editExercise();else if(ui.page==='notes')editNote();else if(ui.page==='tactics')editTactic();else openTrainingTemplateChooser()};
 $('#importFile').onchange=e=>{const f=e.target.files[0];if(f)importBackup(f);e.target.value=''};
