@@ -274,3 +274,6 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 @media(max-width:560px){
   .top-actions .icon-btn{width:44px;height:44px;flex-shrink:0}
 }
+
+/* UI-04 */
+.today-actions{margin-bottom:16px}.today-action-list{display:flex;flex-wrap:wrap;gap:8px}.today-action-list .btn{min-height:44px;text-align:left;white-space:normal}@media(max-width:560px){.today-action-list{display:grid;grid-template-columns:1fr}.today-action-list .btn{width:100%}}

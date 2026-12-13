@@ -2226,6 +2226,22 @@ handleClick=function(e){
   return handleClickBase210(e);
 };
 /* @@2.10-SECTIONS@@ */
+
+/* UI-04 · Vandaag: concrete acties boven het bestaande dashboard. */
+const renderDashboardBaseUI04=renderDashboard;
+renderDashboard=function(){
+  const nt=nextTraining(),nm=nextMatch();
+  const actions=[];
+  if(nt){
+    const total=eventSquad(nt).length,filled=eventAttendanceCounts(nt).filled;
+    if(filled<total)actions.push(`<button class="btn secondary" data-attendance="${esc(nt.id)}">Aanwezigheid · ${filled}/${total}</button>`);
+    if(!(nt.planItems||[]).length)actions.push(`<button class="btn secondary" data-training-open="${esc(nt.id)}">Trainingsplan maken</button>`);
+  }else actions.push('<button class="btn secondary" data-add-training>Training plannen</button>');
+  if(nm)actions.push(`<button class="btn secondary" data-match-day="${esc(nm.id)}">Wedstrijd voorbereiden · ${esc(fmtDate(nm.date))}</button>`);
+  const reflection=(state.coachReflections||[]).find(x=>x.teamId===activeTeam().id&&x.week===currentWeekKey());
+  if(!reflection)actions.push('<button class="btn secondary" data-coach-reflection>Weekreflectie invullen</button>');
+  return `<section class="card today-actions" aria-label="Coachacties"><div class="card-head"><div><p class="eyebrow">VANDAAG · ${esc(fmtDate(TODAY()))}</p><h2>Jouw volgende acties</h2></div></div><div class="today-action-list">${actions.length?actions.join(''):'<p class="muted">Geen openstaande voorbereidingsacties.</p>'}</div></section>`+renderDashboardBaseUI04();
+};
 document.addEventListener('click',handleClick);
 $('#quickAdd').onclick=()=>{if(ui.page==='players')editPlayer();else if(ui.page==='matches')editMatch();else if(ui.page==='exercises')editExercise();else if(ui.page==='notes')editNote();else if(ui.page==='tactics')editTactic();else openTrainingTemplateChooser()};
 $('#importFile').onchange=e=>{const f=e.target.files[0];if(f)importBackup(f);e.target.value=''};
