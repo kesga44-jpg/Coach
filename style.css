@@ -305,3 +305,13 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 }
 
 .today-actions summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--text)}.today-actions summary:focus-visible{outline:3px solid var(--green-2);outline-offset:2px}
+
+/* VIS-08 · Compact browsing across planning and libraries. */
+.vis-season-month,.vis-knowledge-points{border-top:1px solid var(--line);margin-top:8px}
+.vis-season-month summary,.vis-knowledge-points summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--green)}
+.vis-season-month[open] summary,.vis-knowledge-points[open] summary{margin-bottom:8px}
+.exercise-grid,.knowledge-grid{align-items:start}
+.exercise-card .card-head,.knowledge-card .knowledge-card-head{gap:8px}
+.exercise-card h2,.knowledge-card h2{font-size:clamp(16px,2vw,20px);overflow-wrap:anywhere}
+.exercise-card .btn,.knowledge-actions .btn{min-height:44px;white-space:normal}
+@media(max-width:739px){.exercise-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.exercise-filters select{min-width:0;width:100%;min-height:44px}.knowledge-toolbar .left,.knowledge-toolbar .right{width:100%}.knowledge-toolbar input,.knowledge-toolbar select{max-width:100%;width:100%}}
