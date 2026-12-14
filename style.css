@@ -305,3 +305,11 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 }
 
 .today-actions summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--text)}.today-actions summary:focus-visible{outline:3px solid var(--green-2);outline-offset:2px}
+
+/* VIS-06 · Compact match-day metrics and touch controls. */
+.vis-match-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.vis-match-facts>div{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px;min-width:0}
+.vis-match-facts span{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.vis-match-facts strong{display:block;color:var(--green);font-size:clamp(18px,2.5vw,26px);margin-top:4px}
+.match-stat-player{min-height:48px}
+@media(max-width:739px){.vis-match-facts>div{padding:8px}.match-stat-player{gap:5px}.match-stat-name{min-width:0;overflow-wrap:anywhere}.pitch-wrap{max-width:100%;min-width:0}}
