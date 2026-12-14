@@ -305,3 +305,21 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 }
 
 .today-actions summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--text)}.today-actions summary:focus-visible{outline:3px solid var(--green-2);outline-offset:2px}
+
+/* VIS-02 · One dashboard, one primary card per upcoming event. */
+.vis-dashboard{display:grid;gap:14px}
+.vis-event-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px}
+.vis-next-training{background:var(--green);color:white;box-shadow:none}
+.vis-next-training .eyebrow{color:var(--nav-text)}
+.vis-next-training h2,.vis-next-match h2{font-size:clamp(20px,2.4vw,30px);margin-top:8px;overflow-wrap:anywhere}
+.vis-event-facts,.vis-event-actions{display:flex;flex-wrap:wrap;gap:8px}
+.vis-event-facts span{background:var(--nav-active-bg);padding:7px 10px;border-radius:var(--radius-sm);font-size:12px}
+.vis-event-actions{margin-top:14px}
+.vis-event-actions .btn{min-height:44px;background:white;color:var(--green)}
+.vis-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.vis-kpi{text-align:left;display:grid;gap:5px;padding:14px;min-width:0}
+.vis-kpi span,.vis-kpi small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.vis-kpi strong{font-size:26px;color:var(--green)}
+.vis-dashboard>.grid.two{margin-top:0!important}
+@media(max-width:1180px){.vis-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:739px){.vis-event-grid{grid-template-columns:1fr}.vis-event-actions .btn{flex:1 1 auto}.vis-dashboard{gap:10px}}
