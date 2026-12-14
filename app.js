@@ -2271,8 +2271,11 @@ renderTrainingDay=function(){
   const original=renderTrainingDayBaseUI07(),t=trainingById(ui.trainingId);
   if(!t||t.teamId!==activeTeam().id||isCancelled(t))return original;
   const items=t.planItems||[],minutes=items.reduce((sum,item)=>sum+number(item.duration),0),c=eventAttendanceCounts(t);
-  const panel=`<section class="card training-preparation"><p class="eyebrow">TRAININGSVOORBEREIDING</p><h2>Training in één oogopslag</h2><div class="grid three"><div class="summary-box"><span>Oefeningen</span><strong>${items.length}</strong></div><div class="summary-box"><span>Geplande oefentijd</span><strong>${minutes} min</strong></div><div class="summary-box"><span>Registratie</span><strong>${c.filled}/${c.total}</strong></div></div><p class="muted small">${t.trainingObjective?'Doelstelling vastgelegd':'Nog geen trainingsdoelstelling vastgelegd'} · ${items.length?'Oefenplan aanwezig':'Oefenplan ontbreekt'}</p><div class="training-preparation-actions"><button class="btn secondary" data-training-open="${esc(t.id)}">Trainingsplan openen</button><button class="btn ghost" data-training-review="${esc(t.id)}">Evaluatie openen</button></div></section>`;
-  return original.replace('<section class="card focus-hero">',panel+'<section class="card focus-hero">');
+  const facts=`<div class="vis-training-facts"><div><span>Oefeningen</span><strong>${items.length}</strong></div><div><span>Oefentijd</span><strong>${minutes} min</strong></div><div><span>Registratie</span><strong>${c.filled}/${c.total}</strong></div></div>${t.trainingObjective?'':'<p class="muted small">Nog geen trainingsdoelstelling vastgelegd.</p>'}`;
+  let html=original.replace('<div class="focus-actions">',facts+`<div class="focus-actions"><button class="btn secondary" data-training-open="${esc(t.id)}">Trainingsplan openen</button>`);
+  const secondary=/<button class="btn ghost" data-save-training-template="[^"]*">Als template<\/button><button class="btn ghost" data-duplicate-training="[^"]*">Dupliceer<\/button><button class="btn danger" data-delete-training="[^"]*">Verwijderen<\/button>/;
+  html=html.replace(secondary,actions=>'<details class="vis-training-more"><summary>Meer trainingsacties</summary><div>'+actions+'</div></details>');
+  return html;
 };
 
 /* UI-08 · Wedstrijddag: selectieoverzicht en bestaande acties. */
