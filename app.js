@@ -1062,7 +1062,7 @@ function bindPage(){
   const ks=$('#knowledgeSearch');if(ks)ks.oninput=e=>{ui.knowledgeSearch=e.target.value;renderPage()};
   const kc=$('#knowledgeCategory');if(kc)kc.onchange=e=>{ui.knowledgeCategory=e.target.value;renderPage()};
   const ae=$('#attendanceEvent');if(ae)ae.onchange=e=>{ui.attendanceId=e.target.value;renderPage()};
-  $$('[data-attendance-player]').forEach(sel=>sel.onchange=e=>{const ev=eventById(ui.attendanceId);ev.attendance??={};ev.attendance[e.target.dataset.attendancePlayer]=e.target.value;const cls=attendanceStatusClass(e.target.value),row=e.target.closest('tr');['status-empty','status-aanwezig','status-herstellend','status-train1','status-afwezig','status-schoolwerk','status-blessure','status-vakantie','status-ziek','status-geenbericht'].forEach(c=>{row?.classList.remove(c);e.target.classList.remove(c)});row?.classList.add(cls);e.target.classList.add(cls);save({render:false});toast('Aanwezigheid opgeslagen + sync gepland')});
+  $$('[data-attendance-player]').forEach(sel=>sel.onchange=e=>{const ev=eventById(ui.attendanceId);ev.attendance??={};ev.attendance[e.target.dataset.attendancePlayer]=e.target.value;const cls=attendanceStatusClass(e.target.value),row=e.target.closest('tr');['status-empty','status-aanwezig','status-herstellend','status-train1','status-afwezig','status-schoolwerk','status-blessure','status-vakantie','status-ziek','status-geenbericht'].forEach(c=>{row?.classList.remove(c);e.target.classList.remove(c)});row?.classList.add(cls);e.target.classList.add(cls);save({render:false});refreshAttendanceMeterVIS04(ev);toast('Aanwezigheid opgeslagen + sync gepland')});
   const ms=$('#matchSelect');if(ms)ms.onchange=e=>{ui.matchId=e.target.value;renderPage()};
   const mf=$('#matchFormation');if(mf)mf.onchange=e=>{const m=matchById(ui.matchId);m.formation=e.target.value;save()};
   const sgf=$('#matchGoalsFor'),sga=$('#matchGoalsAgainst');[sgf,sga].filter(Boolean).forEach(inp=>inp.oninput=()=>{const m=matchById(ui.matchId);if(!m)return;m.goalsFor=sgf?.value.trim()??m.goalsFor;m.goalsAgainst=sga?.value.trim()??m.goalsAgainst;save({render:false})});
@@ -2262,8 +2262,22 @@ renderAttendance=function(){
   if(!ev||ev.teamId!==activeTeam().id||isCancelled(ev))return original;
   const c=eventAttendanceCounts(ev),total=c.total,filled=c.filled;
   const progress=total?Math.round(100*filled/total):0;
-  return `<div class="attendance-field-view"><section class="card attendance-field-progress"><h2>Registratievoortgang</h2><p>${filled} van ${total} ingevuld · ${Math.max(0,total-filled)} open</p><progress aria-label="Ingevulde aanwezigheidsregistraties" max="${Math.max(1,total)}" value="${filled}"></progress><span class="muted small">${progress}%</span></section>${original}</div>`;
+  const meter=`<div class="attendance-field-progress"><div class="vis-attendance-meter-label"><strong data-vis-attendance-count>${filled} van ${total} ingevuld · ${Math.max(0,total-filled)} open</strong><span data-vis-attendance-percent>${progress}%</span></div><progress aria-label="Ingevulde aanwezigheidsregistraties" max="${Math.max(1,total)}" value="${filled}"></progress></div>`;
+  return `<div class="attendance-field-view">${original.replace('<div class="attendance-summary">',meter+'<div class="attendance-summary">')}</div>`;
 };
+
+
+/* VIS-04 · Refresh visible counts without interrupting field registration. */
+function refreshAttendanceMeterVIS04(ev){
+  const root=document.querySelector('.attendance-field-view');if(!root||!ev)return;
+  const c=eventAttendanceCounts(ev),pct=c.total?Math.round(100*c.filled/c.total):0;
+  const label=root.querySelector('[data-vis-attendance-count]'),percent=root.querySelector('[data-vis-attendance-percent]'),meter=root.querySelector('.attendance-field-progress progress');
+  if(label)label.textContent=c.filled+' van '+c.total+' ingevuld · '+Math.max(0,c.total-c.filled)+' open';
+  if(percent)percent.textContent=pct+'%';
+  if(meter){meter.max=Math.max(1,c.total);meter.value=c.filled}
+  const values=[c.present,c.absent,c.unknown,c.filled+'/'+c.total];
+  root.querySelectorAll('.attendance-summary .summary-box strong').forEach((el,i)=>{if(i<values.length)el.textContent=values[i]});
+}
 
 /* UI-07 · Trainingsdag: planning en voorbereiding in één overzicht. */
 const renderTrainingDayBaseUI07=renderTrainingDay;
