@@ -305,3 +305,113 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 }
 
 .today-actions summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--text)}.today-actions summary:focus-visible{outline:3px solid var(--green-2);outline-offset:2px}
+
+/* VIS-01 · Tablet workspace: preserve all navigation destinations. */
+@media (min-width:740px) and (max-width:1180px){
+  :root{--sidebar:112px}
+  .app-shell{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr)}
+  .sidebar{display:flex;padding:14px 6px;overflow:hidden}
+  .brand{flex-direction:column;gap:6px;padding:0 2px 12px;text-align:center}
+  .brand strong{font-size:11px;overflow-wrap:anywhere}
+  .brand span{font-size:10px}
+  .side-nav{min-height:0;gap:3px;padding:2px 3px}
+  .nav-item{flex-direction:column;justify-content:center;gap:3px;min-height:48px;padding:5px 2px;text-align:center;font-size:19px;flex-shrink:0}
+  .nav-item span{font-size:10px;line-height:1.15;overflow-wrap:anywhere}
+  .sidebar-foot{padding:10px 3px 0;font-size:10px;overflow-wrap:anywhere}
+  .sidebar-foot .dot{flex-shrink:0}
+  .main-area{grid-column:2}
+  .bottom-nav{display:none}
+  .topbar{padding:14px 18px;min-height:76px}
+  .content{padding:18px 18px 36px;margin:auto}
+  .grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .top-actions .icon-btn{width:44px;height:44px;flex-shrink:0}
+}
+@media (min-width:740px) and (max-width:860px){
+  .grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .top-actions{gap:5px}
+  .top-actions .team-select{max-width:120px}
+}
+
+/* VIS-02 · One dashboard, one primary card per upcoming event. */
+.vis-dashboard{display:grid;gap:14px}
+.vis-event-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px}
+.vis-next-training{background:var(--green);color:white;box-shadow:none}
+.vis-next-training .eyebrow{color:var(--nav-text)}
+.vis-next-training h2,.vis-next-match h2{font-size:clamp(20px,2.4vw,30px);margin-top:8px;overflow-wrap:anywhere}
+.vis-event-facts,.vis-event-actions{display:flex;flex-wrap:wrap;gap:8px}
+.vis-event-facts span{background:var(--nav-active-bg);padding:7px 10px;border-radius:var(--radius-sm);font-size:12px}
+.vis-event-actions{margin-top:14px}
+.vis-event-actions .btn{min-height:44px;background:white;color:var(--green)}
+.vis-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.vis-kpi{text-align:left;display:grid;gap:5px;padding:14px;min-width:0}
+.vis-kpi span,.vis-kpi small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.vis-kpi strong{font-size:26px;color:var(--green)}
+.vis-dashboard>.grid.two{margin-top:0!important}
+@media(max-width:1180px){.vis-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:739px){.vis-event-grid{grid-template-columns:1fr}.vis-event-actions .btn{flex:1 1 auto}.vis-dashboard{gap:10px}}
+
+/* VIS-03 · Practical player metrics first, compact team header. */
+.vis-team-overview{display:grid;gap:8px}
+.vis-team-overview>.card{padding:14px}
+.vis-team-help summary{cursor:pointer;font-size:13px;font-weight:650;min-height:44px;display:flex;align-items:center}
+.vis-team-help:not([open]){padding:0 14px}
+.vis-player-goals{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.vis-player-goals h2{font-size:17px;margin-top:5px}
+.player-profile-stats .player-stat-card{min-height:90px;padding:12px}
+.player-profile-stats .player-stat-card strong{font-size:clamp(22px,3vw,30px)}
+@media(max-width:739px){.vis-player-goals{align-items:stretch;flex-direction:column}.vis-player-goals .btn{width:100%}}
+
+/* VIS-04 · Inline progress and touch-friendly grouped attendance. */
+.attendance-field-view .attendance-field-progress{margin:8px 0 12px}
+.vis-attendance-meter-label{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--green)}
+.attendance-field-view .attendance-summary{gap:8px}
+.attendance-field-view .attendance-summary .summary-box{padding:9px}
+.attendance-field-view .attendance-row .player-name{overflow-wrap:anywhere}
+.attendance-field-view .attendance-select{min-height:44px}
+@media(max-width:739px){
+  .attendance-field-view .toolbar .right{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:6px}
+  .attendance-field-view .toolbar .right .btn{min-height:44px;white-space:normal;padding:8px;font-size:12px}
+  .attendance-field-view .toolbar .left,.attendance-field-view #attendanceEvent{width:100%;max-width:100%}
+  .attendance-field-view .section-title{margin:18px 0 8px}
+  .attendance-field-view .attendance-row .badge{white-space:normal}
+}
+
+/* VIS-05 · Consolidated training-day header and secondary actions. */
+.vis-training-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.vis-training-facts>div{border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px;background:var(--surface)}
+.vis-training-facts span{display:block;color:var(--muted);font-size:12px}
+.vis-training-facts strong{display:block;color:var(--green);font-size:clamp(18px,2.5vw,26px);margin-top:4px}
+.vis-training-more{flex:1 1 100%}
+.vis-training-more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.vis-training-more>div{display:flex;flex-wrap:wrap;gap:8px}
+.focus-actions .btn,.vis-training-more .btn{min-height:44px}
+@media(max-width:739px){.vis-training-facts>div{padding:8px}.focus-actions .btn{white-space:normal}.plan-item .row-actions{flex-wrap:wrap}.plan-item .row-actions .btn{min-height:44px}}
+
+/* VIS-06 · Compact match-day metrics and touch controls. */
+.vis-match-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.vis-match-facts>div{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px;min-width:0}
+.vis-match-facts span{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.vis-match-facts strong{display:block;color:var(--green);font-size:clamp(18px,2.5vw,26px);margin-top:4px}
+.match-stat-player{min-height:48px}
+@media(max-width:739px){.vis-match-facts>div{padding:8px}.match-stat-player{gap:5px}.match-stat-name{min-width:0;overflow-wrap:anywhere}.pitch-wrap{max-width:100%;min-width:0}}
+
+/* VIS-07 · Attendance trend without external chart dependencies. */
+.stats-section .stats-comparison{margin:12px 0}
+.vis-attendance-trend{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:12px 0}
+.vis-trend-column{display:grid;grid-template-rows:auto 100px auto;gap:5px;text-align:center;min-width:0}
+.vis-trend-column strong{font-size:12px;color:var(--green)}
+.vis-trend-column small{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+.vis-trend-track{background:var(--surface-subtle);border-bottom:1px solid var(--line);display:flex;align-items:flex-end;justify-content:center}
+.vis-trend-bar{width:65%;background:var(--green);border-radius:4px 4px 0 0}
+@media(max-width:739px){.vis-attendance-trend{gap:3px}.vis-trend-column strong{font-size:10px}.vis-trend-column small{font-size:9px}}
+
+/* VIS-08 · Compact browsing across planning and libraries. */
+.vis-season-month,.vis-knowledge-points{border-top:1px solid var(--line);margin-top:8px}
+.vis-season-month summary,.vis-knowledge-points summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--green)}
+.vis-season-month[open] summary,.vis-knowledge-points[open] summary{margin-bottom:8px}
+.exercise-grid,.knowledge-grid{align-items:start}
+.exercise-card .card-head,.knowledge-card .knowledge-card-head{gap:8px}
+.exercise-card h2,.knowledge-card h2{font-size:clamp(16px,2vw,20px);overflow-wrap:anywhere}
+.exercise-card .btn,.knowledge-actions .btn{min-height:44px;white-space:normal}
+@media(max-width:739px){.exercise-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.exercise-filters select{min-width:0;width:100%;min-height:44px}.knowledge-toolbar .left,.knowledge-toolbar .right{width:100%}.knowledge-toolbar input,.knowledge-toolbar select{max-width:100%;width:100%}}
