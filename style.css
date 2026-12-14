@@ -305,3 +305,30 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 }
 
 .today-actions summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--text)}.today-actions summary:focus-visible{outline:3px solid var(--green-2);outline-offset:2px}
+
+/* VIS-01 · Tablet workspace: preserve all navigation destinations. */
+@media (min-width:740px) and (max-width:1180px){
+  :root{--sidebar:112px}
+  .app-shell{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr)}
+  .sidebar{display:flex;padding:14px 6px;overflow:hidden}
+  .brand{flex-direction:column;gap:6px;padding:0 2px 12px;text-align:center}
+  .brand strong{font-size:11px;overflow-wrap:anywhere}
+  .brand span{font-size:10px}
+  .side-nav{min-height:0;gap:3px;padding:2px 3px}
+  .nav-item{flex-direction:column;justify-content:center;gap:3px;min-height:48px;padding:5px 2px;text-align:center;font-size:19px;flex-shrink:0}
+  .nav-item span{font-size:10px;line-height:1.15;overflow-wrap:anywhere}
+  .sidebar-foot{padding:10px 3px 0;font-size:10px;overflow-wrap:anywhere}
+  .sidebar-foot .dot{flex-shrink:0}
+  .main-area{grid-column:2}
+  .bottom-nav{display:none}
+  .topbar{padding:14px 18px;min-height:76px}
+  .content{padding:18px 18px 36px;margin:auto}
+  .grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .top-actions .icon-btn{width:44px;height:44px;flex-shrink:0}
+}
+@media (min-width:740px) and (max-width:860px){
+  .grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .top-actions{gap:5px}
+  .top-actions .team-select{max-width:120px}
+}
