@@ -1,5 +1,4 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const src=fs.readFileSync(require('node:path').join(__dirname,'app.js'),'utf8');
-test('player overview reuses existing metrics and profile',()=>{const block=src.split('/* UI-05 ·')[1].split("document.addEventListener('click',handleClick)")[0];for(const token of ['renderPlayerProfileBaseUI05()','attendancePct(p.id,teamId)','matchTotals(p.id,teamId)','data-edit-idp','if(!p)return original'])assert.ok(block.includes(token));});
+const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'app.js'),'utf8');
+test('player profile prioritizes match and attendance metrics without duplicate value strip',()=>{const p=src.split('function renderPlayerProfilePage(){')[1].split('function playerAdviceFacts')[0];assert.ok(p.indexOf('player-profile-stats')<p.indexOf('player-value-hero'));assert.ok(!p.includes('player-card-value-strip'));for(const token of ['availabilityStatus','data-edit-idp','data-export-player','player-development-grid','value-components'])assert.ok(p.includes(token),token);const block=src.split('/* UI-05 ·')[1].split('/* UI-06 ·')[0];for(const token of ['renderPlayerProfileBaseUI05()','vis-player-goals','data-edit-idp','reviewDate'])assert.ok(block.includes(token),token);});
