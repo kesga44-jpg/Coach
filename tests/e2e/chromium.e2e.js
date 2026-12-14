@@ -4,7 +4,7 @@
 // Mobiel = Chromium met iPhone/iPad-emulatie (viewport, touch, user-agent) — GEEN echte Safari/WebKit.
 const http=require('http'),fs=require('fs'),path=require('path');
 let chromium,devices;
-try{({chromium,devices}=require('playwright'))}catch{console.log('OVERGESLAGEN: playwright niet geïnstalleerd');process.exit(0)}
+try{({chromium,devices}=require('playwright'))}catch{console.error('Playwright niet geïnstalleerd');process.exit(1)}
 const ROOT=path.resolve(__dirname,'..','..'),OUT=path.join(__dirname,'output'),PORT=Number(process.env.E2E_PORT||8765);
 const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png'};
 fs.mkdirSync(OUT,{recursive:true});
@@ -35,8 +35,11 @@ const PAGES=['dashboard','players','attendance','trainings','exercises','matches
     await step(`${label} (Chromium-emulatie): navigatie zichtbaar, geen horizontaal scrollen`,async()=>{
       const {defaultBrowserType,...opts}=dev;const ctx=await browser.newContext(opts),page=await ctx.newPage(),errs=watch(page);
       await page.goto(base);await page.waitForTimeout(300);
-      const mobile=opts.viewport.width<=860;
+      const mobile=opts.viewport.width<740;
+      if(!mobile)assert(await page.isVisible('.sidebar'),'zijmenu zichtbaar');
       if(mobile)assert(await page.isVisible('.bottom-nav'),'onderste navigatie zichtbaar');
+      assert(await page.isVisible('.vis-next-training'),'nieuw trainingsblok zichtbaar');
+      await page.screenshot({path:path.join(OUT,`${label.replace(/\W+/g,'-')}-dashboard.png`)});
       for(const p of mobile?['dashboard','players','matches','stats','more']:['dashboard','players','trainings','matches','settings']){
         await page.click(mobile?`.bottom-nav [data-page="${p}"]`:`.side-nav [data-page="${p}"]`);await page.waitForTimeout(150);
         const o=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);assert(o<=1,`pagina ${p}: ${o}px horizontale overloop`);
