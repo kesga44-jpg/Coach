@@ -305,3 +305,18 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 }
 
 .today-actions summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--text)}.today-actions summary:focus-visible{outline:3px solid var(--green-2);outline-offset:2px}
+
+/* VIS-04 · Inline progress and touch-friendly grouped attendance. */
+.attendance-field-view .attendance-field-progress{margin:8px 0 12px}
+.vis-attendance-meter-label{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--green)}
+.attendance-field-view .attendance-summary{gap:8px}
+.attendance-field-view .attendance-summary .summary-box{padding:9px}
+.attendance-field-view .attendance-row .player-name{overflow-wrap:anywhere}
+.attendance-field-view .attendance-select{min-height:44px}
+@media(max-width:739px){
+  .attendance-field-view .toolbar .right{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:6px}
+  .attendance-field-view .toolbar .right .btn{min-height:44px;white-space:normal;padding:8px;font-size:12px}
+  .attendance-field-view .toolbar .left,.attendance-field-view #attendanceEvent{width:100%;max-width:100%}
+  .attendance-field-view .section-title{margin:18px 0 8px}
+  .attendance-field-view .attendance-row .badge{white-space:normal}
+}
