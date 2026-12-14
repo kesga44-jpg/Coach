@@ -2296,7 +2296,10 @@ renderStats=function(){
   const missing=players.filter(p=>!attendanceStatsForTrainings(p.id,all).filled).length;
   const bar=(label,pct)=>`<div class="stats-comparison-row"><span>${label}</span><strong>${pct===null?'–':pct+'%'}</strong>${pct===null?'<small class="muted">Geen geregistreerde gegevens</small>':`<progress aria-label="${label}" max="100" value="${clamp(pct,0,100)}"></progress>`}</div>`;
   const delta=season.pct===null||last.pct===null?null:last.pct-season.pct;
-  return `<section class="card stats-comparison"><p class="eyebrow">TRAININGSOPKOMST</p><h2>Seizoen en recente trainingen</h2>${bar('Hele seizoen',season.pct)}${bar('Laatste '+recent.length+' trainingen',last.pct)}<p class="muted small">${delta===null?'Nog onvoldoende gegevens voor vergelijking.':`Verschil: ${delta>0?'+':''}${delta} procentpunt.`} · ${missing} van ${players.length} spelers zonder ingevulde trainingsstatus.</p></section>`+renderStatsBaseUI09();
+  const trend=recent.slice().reverse().map(t=>({date:fmtDate(t.date),pct:teamAttendanceStatsForTrainings([t]).pct}));
+  const chart=`<div class="vis-attendance-trend" role="group" aria-label="Opkomst per recente training">${trend.map(x=>`<div class="vis-trend-column"><strong>${x.pct===null?'–':x.pct+'%'}</strong><div class="vis-trend-track">${x.pct===null?'':`<div class="vis-trend-bar" style="height:${clamp(x.pct,0,100)}%"></div>`}</div><small>${esc(x.date)}</small></div>`).join('')}</div>`;
+  const panel=`<section class="card stats-comparison"><p class="eyebrow">TRAININGSOPKOMST</p><h2>Seizoen en recente trainingen</h2>${bar('Hele seizoen',season.pct)}${bar('Laatste '+recent.length+' trainingen',last.pct)}<p class="muted small">${delta===null?'Nog onvoldoende gegevens voor vergelijking.':`Verschil: ${delta>0?'+':''}${delta} procentpunt.`} · ${missing} van ${players.length} spelers zonder ingevulde trainingsstatus.</p><h3>Opkomst per training</h3>${trend.length?chart:'<p class="muted small">Nog geen trainingen.</p>'}<p class="muted tiny">Een streep betekent geen geregistreerde gegevens.</p></section>`;
+  return renderStatsBaseUI09().replace('<section class="card stats-detail-card">',panel+'<section class="card stats-detail-card">');
 };
 
 /* UI-11 · Lokale weergavevoorkeur voor coachacties. */
