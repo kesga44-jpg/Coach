@@ -2275,7 +2275,7 @@ renderTrainingDay=function(){
   return original.replace('<section class="card focus-hero">',panel+'<section class="card focus-hero">');
 };
 
-/* UI-08 · Wedstrijddag: selectieoverzicht en bestaande acties. */
+/* UI-08 · Wedstrijddag: geïntegreerd selectieoverzicht. */
 const renderMatchDayBaseUI08=renderMatchDay;
 renderMatchDay=function(){
   const original=renderMatchDayBaseUI08(),m=matchById(ui.matchId);
@@ -2283,8 +2283,8 @@ renderMatchDay=function(){
   const starters=new Set(Object.values(m.lineup||{}).filter(Boolean));
   const bench=new Set((m.benchIds||[]).filter(id=>id&&!starters.has(id)));
   const warnings=selectionWarnings(m);
-  const panel=`<section class="card match-preparation"><p class="eyebrow">WEDSTRIJDVOORBEREIDING</p><h2>Selectie in beeld</h2><div class="grid three"><div class="summary-box"><span>Basis</span><strong>${starters.size}/11</strong></div><div class="summary-box"><span>Wissels</span><strong>${bench.size}</strong></div><div class="summary-box"><span>Aandachtspunten</span><strong>${warnings.length}</strong></div></div><p class="muted small">${warnings.length?'Bekijk de selectiecontrole hieronder.':'Geen aandachtspunten volgens de selectiecontrole.'}</p><div class="match-preparation-actions"><button class="btn primary" data-match-sheet="${esc(m.id)}">Wedstrijdblad openen</button><button class="btn secondary" data-go="matches">Opstelling beheren</button></div></section>`;
-  return original.replace('<section class="card focus-hero">',panel+'<section class="card focus-hero">');
+  const facts=`<div class="vis-match-facts"><div><span>Basis</span><strong>${starters.size}/11</strong></div><div><span>Wissels</span><strong>${bench.size}</strong></div><div><span>Aandachtspunten</span><strong>${warnings.length}</strong></div></div>`;
+  return original.replace('<div class="focus-actions">',facts+'<div class="focus-actions"><button class="btn secondary" data-go="matches">Opstelling beheren</button>');
 };
 
 /* UI-09 · Trainingsopkomst: vergelijk bestaande statistieken visueel. */
