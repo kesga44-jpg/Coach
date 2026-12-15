@@ -614,3 +614,10 @@ test('weekreview blijft bij het gekozen team en de trainingsplanning blijft inta
  assert.equal(teams.filter(t=>t.weekChecks).length,1);
  assert.equal(JSON.stringify(a.t.state.trainings),before);
 });
+test('seizoenpercentage onderscheidt ontbrekende registratie en andere trainingsgroep',()=>{
+ const a=createApp(),teamId=a.t.state.teams[0].id;
+ a.t.state.players=[{id:'p',primaryTeamId:teamId,teamIds:[teamId]}];
+ const t={teamId,date:'2026-02-01',squadPlayerIds:['p']};
+ const stats=a.t.attendanceStatsForTrainings('p',[t,{...t,squadPlayerIds:['ander']},{...t,attendance:{p:'Aanwezig'}},{...t,teamId:'ander',attendance:{p:'Aanwezig'}}]);
+ assert.deepEqual({...stats},{relevant:2,filled:1,present:1,pct:50});
+});
