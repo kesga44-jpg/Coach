@@ -586,3 +586,16 @@ test('trainingsgroepen: indelen, verplaatsen en meetrainer in groep; groep verwi
   assert.strictEqual(t.groups.length,1);assert.ok(!t.groupAssign.own);
   a.t.removeTrainingGuest(t.guestPlayers[0].id);assert.ok(!t.groupAssign[gkey]);
 });
+
+for(const [list,duplicate] of [['trainings','duplicateTraining'],['matches','duplicateMatch']]){
+  test(duplicate+' begint zonder reflectie en behoudt het origineel',()=>{
+    const {t}=createApp();
+    const source={id:'review',date:'2026-12-01',quickReflection:{good:'Druk zetten',playerNote:'Persoonlijk'}};
+    t.state[list].push(source);
+    t[duplicate](source.id);
+    const copy=t.state[list].at(-1);
+    assert.equal(copy.date,'2026-12-08');
+    assert.deepStrictEqual(Object.keys(copy.quickReflection),[]);
+    assert.equal(source.quickReflection.playerNote,'Persoonlijk');
+  });
+}

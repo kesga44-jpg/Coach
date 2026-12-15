@@ -7,5 +7,5 @@
     "test:db": "bash supabase/tests/run-local.sh",
     "test:e2e": "node tests/e2e/chromium.e2e.js"
   },
-  "version": "2.12.0"
+  "version": "2.12.1"
 }
