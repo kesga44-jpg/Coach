@@ -394,7 +394,14 @@ function combinedSchedule(teamId=ui.teamId){return [
 function nextTraining(teamId=ui.teamId){return state.trainings.filter(t=>(!teamId||t.teamId===teamId)&&!isCancelled(t)&&t.date>=TODAY()).sort((a,b)=>a.date.localeCompare(b.date))[0]||null}
 function latestTraining(teamId=ui.teamId){return state.trainings.filter(t=>(!teamId||t.teamId===teamId)&&!isCancelled(t)&&t.date<=TODAY()).sort((a,b)=>b.date.localeCompare(a.date))[0]||null}
 function nextMatch(teamId=ui.teamId){return state.matches.filter(m=>(!teamId||m.teamId===teamId)&&!isCancelled(m)&&m.date>=TODAY()).sort((a,b)=>a.date.localeCompare(b.date))[0]||null}
-function attendancePct(playerId,teamId=ui.teamId){const past=state.trainings.filter(t=>(!teamId||t.teamId===teamId)&&!isCancelled(t)&&t.date<=TODAY()&&t.attendance&&t.attendance[playerId]);if(!past.length)return null;return Math.round(past.filter(t=>presentStatus(t.attendance[playerId])).length/past.length*100)}
+function attendancePct(playerId,teamId=ui.teamId){
+  const player=playerById(playerId);
+  const past=state.trainings.filter(t=>t.teamId===teamId&&!isCancelled(t)&&t.date<=TODAY()&&
+    (!player?.startDate||t.date>=player.startDate)&&
+    (eventPlayerIds(t).includes(playerId)||Object.prototype.hasOwnProperty.call(t.attendance||{},playerId))
+  );
+  return attendanceStatsForTrainings(playerId,past).pct;
+}
 function matchTotals(playerId,teamId=ui.teamId){let games=0,starts=0,minutes=0,goals=0,assists=0,yellow=0,red=0,ratings=[];state.matches.filter(m=>(!teamId||m.teamId===teamId)&&!isCancelled(m)).forEach(m=>{const s=m.playerStats?.[playerId];if(s){games++;starts+=(s.started||Object.values(m.lineup||{}).includes(playerId))?1:0;minutes+=number(s.minutes);goals+=number(s.goals);assists+=number(s.assists);yellow+=number(s.yellow);red+=number(s.red);if(number(s.coachRating)>0)ratings.push(number(s.coachRating))}});return {games,starts,minutes,goals,assists,yellow,red,coachRating:ratings.length?Math.round(ratings.reduce((a,b)=>a+b,0)/ratings.length*10)/10:null}}
 function statusBadge(status){if(!status)return '<span class="badge">Niet ingevuld</span>';const c=presentStatus(status)?'green':status.includes('blessure')||status.includes('ziek')?'red':status.includes('vakantie')||status.includes('school')?'orange':'';return `<span class="badge ${c}">${esc(status)}</span>`}
 function teamOptions(selected){return state.teams.map(t=>`<option value="${t.id}" ${t.id===selected?'selected':''}>${esc(t.name)}</option>`).join('')}
@@ -804,15 +811,21 @@ function editSeasonItem(id){const x=id?state.seasonItems.find(s=>s.id===id):null
 function renderMonthCalendar(key,schedule){const [y,m]=key.split('-').map(Number),first=new Date(y,m-1,1),last=new Date(y,m,0),start=(first.getDay()+6)%7;let cells=[];for(let i=0;i<start;i++)cells.push('<div class="calendar-day out"></div>');for(let d=1;d<=last.getDate();d++){const date=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`,events=schedule.filter(e=>e.date===date);cells.push(`<div class="calendar-day ${date===TODAY()?'today':''}"><div class="calendar-date">${d}</div>${events.map(e=>`<span class="calendar-event ${e.type==='Wedstrijd'?'match':''}">${esc(e.type==='Wedstrijd'?(e.opponent||'Wedstrijd'):(e.focus||'Training'))}</span>`).join('')}</div>`)}return `<div class="calendar-month"><h3 style="margin-bottom:8px;text-transform:capitalize">${monthLabel(key)}</h3><div class="calendar-grid">${['ma','di','wo','do','vr','za','zo'].map(x=>`<div class="calendar-head">${x}</div>`).join('')}${cells.join('')}</div></div>`}
 
 function attendanceStatsForTrainings(playerId,trainings){
-  const player=playerById(playerId),teamIds=player?.teamIds||[player?.primaryTeamId].filter(Boolean);
-  const relevant=trainings.filter(t=>{
-    if(Array.isArray(t.squadPlayerIds)&&t.squadPlayerIds.length)return t.squadPlayerIds.includes(playerId)||Object.prototype.hasOwnProperty.call(t.attendance||{},playerId);
-    return teamIds.includes(t.teamId)||Object.prototype.hasOwnProperty.call(t.attendance||{},playerId);
-  });
-  const filled=relevant.filter(t=>t.attendance?.[playerId]);
-  if(!filled.length)return {pct:null,present:0,filled:0,relevant:relevant.length};
-  const present=filled.filter(t=>presentStatus(t.attendance[playerId])).length;
-  return {pct:Math.round(present/filled.length*100),present,filled:filled.length,relevant:relevant.length};
+  const player=playerById(playerId);
+  const teams=player?.teamIds||[player?.primaryTeamId].filter(Boolean);
+  let relevant=0,filled=0,present=0;
+  for(const t of trainings){
+    if(!eligibleCycle(player,t))continue;
+    const listed=t.squadPlayerIds?.length?t.squadPlayerIds.includes(playerId):teams.includes(t.teamId);
+    if(!listed&&!Object.prototype.hasOwnProperty.call(t.attendance||{},playerId))continue;
+    relevant++;
+    const status=t.attendance?.[playerId];
+    if(!status)continue;
+    filled++;
+    if(presentStatus(status))present++;
+  }
+  // Het seizoenpercentage telt ook nog niet ingevulde trainingen mee.
+  return {pct:relevant?Math.round(present/relevant*100):null,present,filled,relevant};
 }
 function teamAttendanceStatsForTrainings(trainings){
   let present=0,filled=0;
@@ -1305,29 +1318,7 @@ function eligibleCycle(p,t){
  (!p.endDate||t.date<=p.endDate)&&(!p.primaryTeamId||t.teamId===p.primaryTeamId)&&
  !(t.guestPlayers||[]).some(g=>g.playerId===p.id);
 }
-const attendanceStatsForTrainingsLegacy=attendanceStatsForTrainings;
-attendanceStatsForTrainings=function(playerId,trainings){
-  const p=playerById(playerId);
-  const relevantTrainings=trainings.filter(t=>eligibleCycle(p,t));
-  const base=attendanceStatsForTrainingsLegacy(playerId,relevantTrainings);
-  const relevant=base.relevant;
-  if(!relevant)return {pct:null,present:0,filled:0,relevant:0};
-  const present=relevantTrainings.filter(t=>
-    (!Array.isArray(t.squadPlayerIds)||!t.squadPlayerIds.length||t.squadPlayerIds.includes(playerId)||Object.prototype.hasOwnProperty.call(t.attendance||{},playerId))&&
-    (p?.teamIds||[p?.primaryTeamId]).includes(t.teamId)&&
-    (presentStatus(t.attendance?.[playerId]))
-  ).length;
-  const filled=relevantTrainings.filter(t=>!!t.attendance?.[playerId]).length;
-  return {pct:Math.round(present/relevant*100),present,filled,relevant};
-};
-attendancePct=function(playerId,teamId=ui.teamId){
-  const player=playerById(playerId);
-  const past=state.trainings.filter(t=>t.teamId===teamId&&!isCancelled(t)&&t.date<=TODAY()&&
-    (!player?.startDate||t.date>=player.startDate)&&
-    (eventPlayerIds(t).includes(playerId)||Object.prototype.hasOwnProperty.call(t.attendance||{},playerId))
-  );
-  return attendanceStatsForTrainings(playerId,past).pct;
-};
+
 const eventAttendanceCountsLegacy=eventAttendanceCounts;
 eventAttendanceCounts=function(ev){
   const result=eventAttendanceCountsLegacy(ev),guests=ev?.guestPlayers||[];
@@ -1777,7 +1768,7 @@ handleClick=function(e){
    formaat als "Kennis exporteren"). Herstel vervangt de teamgegevens zoals voorheen, maar:
    - Kennis & Ontwikkeling wordt alleen AANGEVULD (dubbelen worden overgeslagen), nooit overschreven of verwijderd;
    - koppelingen naar versleutelde kennisbankoriginelen (knowledgeFiles) die lokaal bekend zijn blijven behouden. */
-const APP_VERSION='2.13.0';
+const APP_VERSION='2.13.1';
 const BACKUP_FORMAT='football_coach_backup';
 const BACKUP_FORMAT_VERSION=2;
 const BACKUP_MAX_BYTES=25*1024*1024;
