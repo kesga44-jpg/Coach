@@ -202,7 +202,7 @@ function bulkAttendance(){const ev=trainingById(ui.attendanceId);if(!ev)return;c
 function duplicateTraining(id){const t=trainingById(id);if(!t)return;const d=new Date(t.date+'T12:00:00');d.setDate(d.getDate()+7);const n=clone(t);n.id=uid('tr');n.date=d.toLocaleDateString('sv-SE');n.attendance={};n.quickReflection={};n.cancelled=false;n.squadPlayerIds=null;n.trainingEvaluation={};n.knvbCheck={};n.planItems=(n.planItems||[]).map(x=>({...x,id:uid('pi')}));if(number(n.seriesStep)>0&&number(n.seriesStep)<4)n.seriesStep=number(n.seriesStep)+1;state.trainings.push(n);ui.trainingId=n.id;save();toast('Training gedupliceerd naar '+fmtDate(n.date))}
 function duplicateMatch(id){const m=matchById(id);if(!m)return;const d=new Date(m.date+'T12:00:00');d.setDate(d.getDate()+7);const n=clone(m);n.id=uid('m');n.date=d.toLocaleDateString('sv-SE');n.attendance={};n.quickReflection={};n.lineup={};n.benchIds=[];n.playerStats={};n.goalsFor='';n.goalsAgainst='';n.cancelled=false;n.checklist=Object.fromEntries(Object.keys(CHECKLIST_LABELS).map(k=>[k,false]));n.evaluation={good:'',improve:'',nextTraining:''};n.analysis={};state.matches.push(n);ui.matchId=n.id;save();toast('Wedstrijd gedupliceerd naar '+fmtDate(n.date))}
 function trainingReviewForm(t){const k=t.knvbCheck||{},e=t.trainingEvaluation||{};return `<div class="form-grid"><div class="field full"><label>Voetbaluitdaging / doel</label><textarea id="trChallenge">${esc(t.footballChallenge||t.focus||'')}</textarea><p class="muted tiny">Formuleer in waarneembaar handelen: wat moet team, linie of speler beter doen?</p></div><div class="field full"><h3>Vier eisen van een training</h3><div class="check-grid">${Object.entries(TRAINING_REQUIREMENTS).map(([key,label])=>`<label class="check-item"><input type="checkbox" id="knvb-${key}" ${k[key]?'checked':''}> ${label}</label>`).join('')}</div></div><div class="field full"><label>PMRS / coachpunten</label><textarea id="trPmrs" placeholder="Positie, Moment, Richting, Snelheid">${esc(e.pmrs||'')}</textarea></div><div class="field full"><label>Wat zag ik bij de spelers?</label><textarea id="trPlayersSeen">${esc(e.playersSeen||'')}</textarea></div><div class="field full"><label>Wat deed/zei ik als coach?</label><textarea id="trCoachActions">${esc(e.coachActions||'')}</textarea></div><div class="field full"><label>Wat ging goed?</label><textarea id="trGood">${esc(e.good||'')}</textarea></div><div class="field full"><label>Wat moet beter / volgende stap?</label><textarea id="trNext">${esc(e.next||'')}</textarea></div><div class="field full"><label>Feedback begeleidingsteam</label><textarea id="trStaffFeedback">${esc(e.staffFeedback||'')}</textarea></div></div>`}
-function editTrainingReview(id){const t=trainingById(id);if(!t)return;modal('Training evalueren · KNVB-kader',trainingReviewForm(t),()=>{t.footballChallenge=$('#trChallenge').value.trim();t.knvbCheck=Object.fromEntries(Object.keys(TRAINING_REQUIREMENTS).map(k=>[k,$(`#knvb-${k}`).checked]));t.trainingEvaluation={pmrs:$('#trPmrs').value.trim(),playersSeen:$('#trPlayersSeen').value.trim(),coachActions:$('#trCoachActions').value.trim(),good:$('#trGood').value.trim(),next:$('#trNext').value.trim(),staffFeedback:$('#trStaffFeedback').value.trim(),updatedAt:new Date().toISOString()};return true})}
+function editTrainingReview(id){const t=trainingById(id);if(!t)return;modal('Training evalueren · KNVB-kader',trainingReviewForm(t),()=>{t.footballChallenge=$('#trChallenge').value.trim();t.knvbCheck=Object.fromEntries(Object.keys(TRAINING_REQUIREMENTS).map(k=>[k,$(`#knvb-${k}`).checked]));t.trainingEvaluation={actual:Object.fromEntries(['minutes','forms','groups','load','changes'].map(k=>[k,$('#actual-'+k).value.trim()])),pmrs:$('#trPmrs').value.trim(),playersSeen:$('#trPlayersSeen').value.trim(),coachActions:$('#trCoachActions').value.trim(),good:$('#trGood').value.trim(),next:$('#trNext').value.trim(),staffFeedback:$('#trStaffFeedback').value.trim(),updatedAt:new Date().toISOString()};return true})}
 function analysisSelect(key,value){return `<select id="analysis-${key}">${FUNCTION_RATINGS.map(x=>`<option ${x===value?'selected':''}>${x||'Niet beoordeeld'}</option>`).join('')}</select>`}
 function matchAnalysisForm(m){const a=m.analysis||{},w=a.w5||{},fr=a.functionRatings||{};return `<div class="form-grid"><div class="field full"><h3>1. Beschrijf / lees het voetbal</h3><p class="muted small">KNVB-lijn: wat zie ik → wat levert het op → waarom gebeurt het? Daarna: mogelijke oplossingen vergelijken en één oplossing trainen.</p></div>${Object.entries(TEAM_FUNCTION_LABELS).map(([k,l])=>`<div class="field"><label>${l}</label>${analysisSelect(k,fr[k]||'')}</div>`).join('')}<div class="field full"><label>Wat zie ik?</label><textarea id="anSee">${esc(a.see||'')}</textarea></div><div class="field full"><label>Wat levert het op?</label><textarea id="anYield">${esc(a.yield||'')}</textarea></div><div class="field full"><h3>2. Diagnose</h3></div><div class="field full"><label>Waarom gebeurt het?</label><textarea id="anWhy">${esc(a.why||'')}</textarea></div><div class="field"><label>Dominante oorzaak</label><select id="anRootCause">${['','Tactisch','Technisch','Fysiek','Mentaal / besluitvorming','Gemengd'].map(x=>`<option ${a.rootCause===x?'selected':''}>${x||'Niet gekozen'}</option>`).join('')}</select></div><div class="field full"><label>Voetbaluitdaging</label><textarea id="anChallenge">${esc(a.challenge||'')}</textarea></div><div class="field full"><h3>5 W's</h3></div><div class="field full"><label>Wat gaat mis / moet beter?</label><textarea id="wWhat">${esc(w.what||'')}</textarea></div><div class="field"><label>Waar?</label><input id="wWhere" class="input" value="${esc(w.where||'')}"></div><div class="field"><label>Wie / welke posities?</label><input id="wWho" class="input" value="${esc(w.who||'')}"></div><div class="field"><label>Wanneer?</label><input id="wWhen" class="input" value="${esc(w.when||'')}"></div><div class="field"><label>Omstandigheden / tegenpartij</label><input id="wCirc" class="input" value="${esc(w.circumstances||'')}"></div><div class="field full"><h3>3. Exploreer oplossingen</h3><p class="muted tiny">Noteer meerdere opties voordat je kiest. Denk aan trade-offs en wat je spelers werkelijk kunnen uitvoeren.</p></div>${[1,2,3].map(n=>`<div class="field full"><label>Optie ${n}</label><textarea id="anSolution${n}">${esc((a.solutions||[])[n-1]||'')}</textarea></div>`).join('')}<div class="field full"><label>Gekozen oplossing</label><textarea id="anSelectedSolution">${esc(a.selectedSolution||'')}</textarea></div><div class="field full"><h3>4. Plan</h3></div><div class="field full"><label>Hoe train ik deze oplossing?</label><textarea id="anTrainingPlan" placeholder="Van eenvoudig/herkenbaar naar wedstrijdrealistisch; eindig met spelvorm waarin de oplossing nodig is.">${esc(a.trainingPlan||'')}</textarea></div><div class="field full"><label>Rustbespreking / bijsturing</label><textarea id="anHalf">${esc(a.halftime||'')}</textarea></div><div class="field full"><label>Reflectie eigen handelen</label><textarea id="anReflection">${esc(a.reflection||'')}</textarea></div><div class="field full"><label>Feedback begeleidingsteam</label><textarea id="anStaff">${esc(a.staffFeedback||'')}</textarea></div></div>`}
 function editMatchAnalysis(id){const m=matchById(id);if(!m)return;modal('Wedstrijdanalyse · diagnose → oplossing → training',matchAnalysisForm(m),()=>{m.analysis={functionRatings:Object.fromEntries(Object.keys(TEAM_FUNCTION_LABELS).map(k=>[k,$(`#analysis-${k}`).value])),see:$('#anSee').value.trim(),yield:$('#anYield').value.trim(),why:$('#anWhy').value.trim(),rootCause:$('#anRootCause').value,challenge:$('#anChallenge').value.trim(),w5:{what:$('#wWhat').value.trim(),where:$('#wWhere').value.trim(),who:$('#wWho').value.trim(),when:$('#wWhen').value.trim(),circumstances:$('#wCirc').value.trim()},solutions:[1,2,3].map(n=>$(`#anSolution${n}`).value.trim()).filter(Boolean),selectedSolution:$('#anSelectedSolution').value.trim(),trainingPlan:$('#anTrainingPlan').value.trim(),halftime:$('#anHalf').value.trim(),reflection:$('#anReflection').value.trim(),staffFeedback:$('#anStaff').value.trim(),updatedAt:new Date().toISOString()};return true},{saveText:'Analyse opslaan'})}
@@ -509,10 +509,10 @@ function scheduleRow(e){
 }
 function renderDashboard(){
   const team=activeTeam(),players=playersForTeam(team.id),nt=nextTraining(),nm=nextMatch(),lt=latestTraining();const ac=lt?eventAttendanceCounts(lt):{present:0,absent:0};
-  const low=players.map(p=>({p,pct:attendancePct(p.id)})).filter(x=>x.pct!==null&&x.pct<75).sort((a,b)=>a.pct-b.pct).slice(0,5);
+  const low=players.map(p=>({p,pct:attendancePct(p.id)})).filter(x=>x.pct!==null&&x.pct<(team.radarLimit??75)).sort((a,b)=>a.pct-b.pct).slice(0,5);
   const upcoming=combinedSchedule().filter(e=>e.date>=TODAY()).slice(0,7),notes=state.coachNotes.filter(n=>!n.teamId||n.teamId===team.id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,3),reflection=(state.coachReflections||[]).find(x=>x.teamId===team.id&&x.week===currentWeekKey());
   const items=nt?(nt.planItems||[]):[],counts=nt?eventAttendanceCounts(nt):null;
-  return `<div class="vis-dashboard"><div class="vis-event-grid"><section class="card vis-next-training"><p class="eyebrow">VOLGENDE TRAINING</p><h2>${nt?fmtLong(nt.date):'Training plannen'}</h2>${nt?`<p>${esc(nt.startTime||state.team.trainingTime||'20:00')} · ${esc(nt.focus||'Nog geen trainingsfocus')}</p><div class="vis-event-facts"><span>${eventSquad(nt).length} spelers</span><span>${items.length} oefeningen · ${items.reduce((a,x)=>a+number(x.duration),0)} min</span><span>Opkomst ${counts.filled}/${eventSquad(nt).length}</span></div><div class="vis-event-actions"><button class="btn primary" data-training-day="${esc(nt.id)}">Trainingsdag</button><button class="btn ghost" data-attendance="${esc(nt.id)}">Aanwezigheid</button><button class="btn ghost" data-training-open="${esc(nt.id)}">Trainingsplan</button></div>`:'<button class="btn primary" data-add-training>Training plannen</button>'}</section><section class="card vis-next-match"><p class="eyebrow">VOLGENDE WEDSTRIJD</p><h2>${nm?esc(nm.opponent||'Tegenstander'):'Nog niet gepland'}</h2>${nm?`<p>${fmtDate(nm.date)}</p><button class="btn secondary" data-match-day="${esc(nm.id)}">Wedstrijddag</button>`:'<button class="btn secondary" data-go="matches">Wedstrijden</button>'}</section></div><div class="vis-kpis"><button class="card vis-kpi" data-go="players"><span>Spelers</span><strong>${players.length}</strong><small>${players.filter(p=>p.selection==='Definitief').length} definitief · ${players.filter(p=>p.selection==='Twijfel').length} twijfel</small></button><button class="card vis-kpi" data-go="attendance"><span>Laatste training</span><strong>${ac.present}</strong><small>aanwezig · ${ac.absent} afwezig</small></button><button class="card vis-kpi" data-go="exercises"><span>Oefeningen</span><strong>${state.exercises.length}</strong><small>${state.documents.length} bronnen</small></button><button class="card vis-kpi" data-go="coachtoolkit"><span>Coachkompas</span><strong>✦</strong><small>Methodiek & reflectie</small></button></div><section class="card"><div class="card-head"><div><p class="eyebrow">KOMENDE DAGEN</p><h2>Planning</h2></div><button class="btn secondary small-btn" data-go="season">Seizoen</button></div>${upcoming.length?upcoming.map(scheduleRow).join(''):'<div class="empty">Geen activiteiten gepland.</div>'}</section>`+`<div class="grid two" style="margin-top:16px"><section class="card"><div class="card-head"><div><p class="eyebrow">AANDACHT</p><h2>Spelers onder 75% opkomst</h2></div><button class="btn ghost small-btn" data-go="stats">Statistieken</button></div>${low.length?low.map(x=>`<div class="list-row"><span>${esc(x.p.name)}</span><strong class="${x.pct<60?'danger-text':''}">${x.pct}%</strong></div>`).join(''):'<div class="empty">Geen spelers onder 75% op basis van ingevulde trainingen.</div>'}</section><section class="card"><div class="card-head"><div><p class="eyebrow">COACHREFLECTIE</p><h2>Deze week</h2></div><button class="btn ghost small-btn" data-coach-reflection>${reflection?'Bewerk':'Invullen'}</button></div>${reflection?`<div class="quality-grid compact">${Object.entries(COACH_QUALITY_LABELS).map(([k,l])=>`<div><span>${l}</span><strong>${reflection[k]}/5</strong></div>`).join('')}</div><p class="muted small" style="margin-top:10px">Volgende actie: ${esc(reflection.next||'–')}</p>`:'<div class="empty">Nog geen reflectie voor deze week.</div>'}</section></div><section class="card" style="margin-top:16px"><div class="card-head"><div><p class="eyebrow">COACHNOTITIES</p><h2>Laatste observaties</h2></div><button class="btn ghost small-btn" data-go="notes">Alle notities</button></div>${notes.length?notes.map(n=>`<div class="note-card"><div class="note-meta"><span class="badge">${fmtDate(n.date)}</span>${n.playerId?`<span class="chip green">${esc(playerById(n.playerId)?.name||'Speler')}</span>`:''}</div><div class="small">${nl2br(n.text)}</div></div>`).join(''):'<div class="empty">Nog geen coachnotities.</div>'}</section></div>`
+  return `<div class="vis-dashboard"><div class="vis-event-grid"><section class="card vis-next-training"><p class="eyebrow">VOLGENDE TRAINING</p><h2>${nt?fmtLong(nt.date):'Training plannen'}</h2>${nt?`<p>${esc(nt.startTime||state.team.trainingTime||'20:00')} · ${esc(nt.focus||'Nog geen trainingsfocus')}</p><div class="vis-event-facts"><span>${eventSquad(nt).length} spelers</span><span>${items.length} oefeningen · ${items.reduce((a,x)=>a+number(x.duration),0)} min</span><span>Opkomst ${counts.filled}/${eventSquad(nt).length}</span></div><div class="vis-event-actions"><button class="btn primary" data-training-day="${esc(nt.id)}">Trainingsdag</button><button class="btn ghost" data-attendance="${esc(nt.id)}">Aanwezigheid</button><button class="btn ghost" data-training-open="${esc(nt.id)}">Trainingsplan</button></div>`:'<button class="btn primary" data-add-training>Training plannen</button>'}</section><section class="card vis-next-match"><p class="eyebrow">VOLGENDE WEDSTRIJD</p><h2>${nm?esc(nm.opponent||'Tegenstander'):'Nog niet gepland'}</h2>${nm?`<p>${fmtDate(nm.date)}</p><button class="btn secondary" data-match-day="${esc(nm.id)}">Wedstrijddag</button>`:'<button class="btn secondary" data-go="matches">Wedstrijden</button>'}</section></div><div class="vis-kpis"><button class="card vis-kpi" data-go="players"><span>Spelers</span><strong>${players.length}</strong><small>${players.filter(p=>p.selection==='Definitief').length} definitief · ${players.filter(p=>p.selection==='Twijfel').length} twijfel</small></button><button class="card vis-kpi" data-go="attendance"><span>Laatste training</span><strong>${ac.present}</strong><small>aanwezig · ${ac.absent} afwezig</small></button><button class="card vis-kpi" data-go="exercises"><span>Oefeningen</span><strong>${state.exercises.length}</strong><small>${state.documents.length} bronnen</small></button><button class="card vis-kpi" data-go="coachtoolkit"><span>Coachkompas</span><strong>✦</strong><small>Methodiek & reflectie</small></button></div><section class="card"><div class="card-head"><div><p class="eyebrow">KOMENDE DAGEN</p><h2>Planning</h2></div><button class="btn secondary small-btn" data-go="season">Seizoen</button></div>${upcoming.length?upcoming.map(scheduleRow).join(''):'<div class="empty">Geen activiteiten gepland.</div>'}</section>`+`<div class="grid two" style="margin-top:16px"><section class="card"><div class="card-head"><div><p class="eyebrow">AANDACHT</p><h2>Seizoen · onder ${team.radarLimit??75}% opkomst</h2></div><button class="btn ghost small-btn" data-go="stats">Statistieken</button></div>${low.length?low.map(x=>`<div class="list-row"><span>${esc(x.p.name)}</span><strong class="${x.pct<60?'danger-text':''}">${x.pct}%</strong></div>`).join(''):'<div class="empty">Geen signalen voor deze drempel.</div>'}</section><section class="card"><div class="card-head"><div><p class="eyebrow">COACHREFLECTIE</p><h2>Deze week</h2></div><button class="btn ghost small-btn" data-coach-reflection>${reflection?'Bewerk':'Invullen'}</button></div>${reflection?`<div class="quality-grid compact">${Object.entries(COACH_QUALITY_LABELS).map(([k,l])=>`<div><span>${l}</span><strong>${reflection[k]}/5</strong></div>`).join('')}</div><p class="muted small" style="margin-top:10px">Volgende actie: ${esc(reflection.next||'–')}</p>`:'<div class="empty">Nog geen reflectie voor deze week.</div>'}</section></div><section class="card" style="margin-top:16px"><div class="card-head"><div><p class="eyebrow">COACHNOTITIES</p><h2>Laatste observaties</h2></div><button class="btn ghost small-btn" data-go="notes">Alle notities</button></div>${notes.length?notes.map(n=>`<div class="note-card"><div class="note-meta"><span class="badge">${fmtDate(n.date)}</span>${n.playerId?`<span class="chip green">${esc(playerById(n.playerId)?.name||'Speler')}</span>`:''}</div><div class="small">${nl2br(n.text)}</div></div>`).join(''):'<div class="empty">Nog geen coachnotities.</div>'}</section></div>`
 }
 function renderPlayers(){
   const team=activeTeam(),q=ui.playerSearch.toLowerCase();const players=playersForTeam(team.id).filter(p=>!q||[p.name,p.position,p.selection,(p.alternatePositions||[]).join(' ')].join(' ').toLowerCase().includes(q));
@@ -817,6 +817,7 @@ function attendanceStatsForTrainings(playerId,trainings){
 function teamAttendanceStatsForTrainings(trainings){
   let present=0,filled=0;
   trainings.forEach(t=>eventPlayerIds(t).forEach(pid=>{
+    if(!eligibleCycle(playerById(pid),t))return;
     const status=t.attendance?.[pid];
     if(!status)return;
     filled++;
@@ -1139,7 +1140,7 @@ function handleClick(e){
     const p=playerById(b.dataset.archivePlayer);
     if(!p)return;
     if(confirm(`${p.name} uit de actieve selectie halen?\n\nDe historie van deze speler blijft volledig bewaard.`)){
-      p.active=false;
+      p.active=false;p.endDate=TODAY();
       if(ui.page==='player'){
         ui.playerId=null;
         ui.page='players';
@@ -1299,14 +1300,15 @@ document.addEventListener('input',e=>{
 });
 document.querySelector('#modal')?.addEventListener('close',()=>{ui.editingPlayerId=null});
 
+function eligibleCycle(p,t){
+ return !!p&&!isCancelled(t)&&(!p.startDate||t.date>=p.startDate)&&
+ (!p.endDate||t.date<=p.endDate)&&(!p.primaryTeamId||t.teamId===p.primaryTeamId)&&
+ !(t.guestPlayers||[]).some(g=>g.playerId===p.id);
+}
 const attendanceStatsForTrainingsLegacy=attendanceStatsForTrainings;
 attendanceStatsForTrainings=function(playerId,trainings){
   const p=playerById(playerId);
-  const relevantTrainings=trainings.filter(t=>
-    (!p?.startDate||t.date>=p.startDate)&&
-    (!p?.primaryTeamId||t.teamId===p.primaryTeamId)&&
-    !(t.guestPlayers||[]).some(g=>g.playerId===playerId)
-  );
+  const relevantTrainings=trainings.filter(t=>eligibleCycle(p,t));
   const base=attendanceStatsForTrainingsLegacy(playerId,relevantTrainings);
   const relevant=base.relevant;
   if(!relevant)return {pct:null,present:0,filled:0,relevant:0};
@@ -1775,7 +1777,7 @@ handleClick=function(e){
    formaat als "Kennis exporteren"). Herstel vervangt de teamgegevens zoals voorheen, maar:
    - Kennis & Ontwikkeling wordt alleen AANGEVULD (dubbelen worden overgeslagen), nooit overschreven of verwijderd;
    - koppelingen naar versleutelde kennisbankoriginelen (knowledgeFiles) die lokaal bekend zijn blijven behouden. */
-const APP_VERSION='2.12.1';
+const APP_VERSION='2.13.0';
 const BACKUP_FORMAT='football_coach_backup';
 const BACKUP_FORMAT_VERSION=2;
 const BACKUP_MAX_BYTES=25*1024*1024;
@@ -2330,6 +2332,103 @@ document.addEventListener('toggle',event=>{
   if(!(target instanceof HTMLDetailsElement)||!target.hasAttribute('data-ui11-coach-actions'))return;
   try{localStorage.setItem(COACH_ACTIONS_PREF_UI11,target.open?'0':'1')}catch{}
 },true);
+/* Teamcyclus · bestaande dagpagina's, profielen en evaluaties */
+const cycleSteps=[['Wedstrijd evalueren','matches'],['Speelwijze','gamemodel'],['Ontwikkeldoelen','players'],['Aanwezigheid en minuten','stats'],['Periodisering','season'],['Trainingsweek','trainings'],['Individuele opvolging','players'],['Stafafspraken','notes'],['Volgende wedstrijd','matches']];
+function cycleSignals(team,day){
+ const limit=team.radarLimit??75;
+ const past=state.trainings.filter(t=>t.teamId===team.id&&t.date<=day&&!isCancelled(t)).sort((a,b)=>b.date.localeCompare(a.date));
+ return playersForTeam(team.id).flatMap(p=>{
+  const reasons=[];
+  const last=past.filter(t=>eligibleCycle(p,t)&&t.attendance?.[p.id]).slice(0,6);
+  const hits=last.filter(t=>presentStatus(t.attendance[p.id])).length;
+  if(last.length>=3&&100*hits/last.length<limit)reasons.push(`${hits}/${last.length} aanwezig · onder ${limit}%`);
+  for(const g of p.idp?.goals||[])if((g.status||'Actief')==='Actief'&&g.reviewDate&&g.reviewDate<=day)reasons.push('Doel bespreken · '+g.reviewDate);
+  return reasons.length?[{p,reasons}]:[];
+ });
+}
+function cyclePanel(){
+ const team=activeTeam(),day=TODAY(),t=nextTraining(team.id),m=nextMatch(team.id);
+ const last=state.matches.filter(x=>x.teamId===team.id&&x.date<day&&!isCancelled(x)).sort((a,b)=>b.date.localeCompare(a.date))[0];
+ const yesterday=new Date(day+'T12:00:00Z');yesterday.setUTCDate(yesterday.getUTCDate()-1);
+ const phase=m?.date===day?'Wedstrijddag':t?.date===day?'Trainingsdag':last&&!last.analysis?.updatedAt&&!last.evaluation?.nextTraining?'Evaluatie':last?.date===yesterday.toISOString().slice(0,10)?'Dag na de wedstrijd':'Voorbereiding';
+ const signals=cycleSignals(team,day),week=currentWeekKey(),done=team.weekChecks?.[week]||[];
+ const action=(attr,id,label)=>`<button class="btn secondary" data-${attr}="${esc(id)}">${esc(label)}</button>`;
+ const links=[
+ m&&action('match-day',m.id,m.date+' · '+(m.opponent||'Wedstrijd')),
+ t&&action('training-day',t.id,t.date+' · '+(t.focus||'Training'))
+ ];
+ if(t&&(!m||t.date<m.date))links.reverse();
+ if(last)links.push(action('match-analysis',last.id,'Analyse · '+last.date));
+ const previous=state.trainings.filter(x=>x.teamId===team.id&&x.date<day&&!isCancelled(x)).sort((a,b)=>b.date.localeCompare(a.date))[0];
+ const focus=last?.evaluation?.nextTraining||last?.analysis?.selectedSolution;
+ const follow=previous?.trainingEvaluation?.next;
+ const staff=(state.staff||[]).filter(x=>x.teamId===team.id&&x.action);
+ if(previous&&!previous.trainingEvaluation?.updatedAt)links.push(action('training-review',previous.id,'Training evalueren · '+previous.date));
+ return `<section class="card cycle"><p class="eyebrow">${esc(team.name)} · ${esc(day)}</p><h2>${phase}</h2>
+ ${focus?`<p>Uit de vorige wedstrijd · ${esc(focus)}</p>`:''}
+ ${follow?`<p>Uit de vorige training · ${esc(follow)}</p>`:''}
+ <div class="cycle-grid">${links.filter(Boolean).join('')||action('go','season','Planning openen')}</div>
+ ${t?`<p>${t.planItems?.length?'Gepland · '+t.planItems.length+' vormen':'Oefenvormen nog plannen'}${m&&m.date>=t.date?' · '+Math.round((Date.parse(m.date)-Date.parse(t.date))/86400000)+' dagen tot de wedstrijd':''}</p>`:''}
+ ${m?`<p>Opstelling · ${new Set(Object.values(m.lineup||{}).filter(Boolean)).size}/11 basisplaatsen</p>`:''}
+ <details><summary>Staf en afspraken</summary>${staff.map(x=>`<p>${esc(x.name)} · ${esc(x.action)}</p>`).join('')}${action('go','coachtoolkit','Staf en verantwoordelijkheden')}${action('go','notes','Teamnotities')}</details>
+ <details><summary>Spelersradar · ${signals.length}</summary>
+ <p>Maximaal zes ingevulde trainingen vanaf instroom, minimaal drie. Alleen eigen selectie. Ook actieve doelen waarvan de bespreekdatum is bereikt.</p>
+ ${action('cycle-limit',team.id,'Drempel aanpassen · '+(team.radarLimit??75)+'%')}
+ ${signals.map(({p,reasons})=>`<p>${action('profile-player',p.id,p.name)} ${esc(reasons.join(' · '))}</p>`).join('')||'<p>Geen signalen op basis van deze regels.</p>'}</details>
+ <details ${ui.cycleWeek===team.id+week?'open':''}><summary>Weekreview · ${week} · ${done.length}/9</summary>
+ <progress max="9" value="${done.length}"></progress>
+ ${cycleSteps.map(([label,page],i)=>`<div class="cycle-row">${action('cycle-step',i,done.includes(i)?'✓ Besproken':'Openstaand')}${action('go',page,label)}</div>`).join('')}
+ <button class="btn" data-coach-reflection>Weekreflectie</button></details></section>`;
+}
+const beforeCycle=renderDashboard;
+renderDashboard=function(){return cyclePanel()+beforeCycle()};
+const beforeTimeline=renderPlayerProfilePage;
+renderPlayerProfilePage=function(){
+ const html=beforeTimeline(),p=playerById(ui.playerId);
+ if(!p||p.primaryTeamId!==ui.teamId)return html;
+ const events=[];
+ for(const n of state.coachNotes)if(n.playerId===p.id&&n.teamId===ui.teamId&&n.date)events.push([n.date,'Observatie · '+n.text]);
+ for(const t of state.trainings)if(eligibleCycle(p,t)&&t.attendance?.[p.id])events.push([t.date,'Training · '+t.attendance[p.id]]);
+ for(const m of state.matches){
+  const stats=m.playerStats?.[p.id];
+  if(stats&&m.teamId===ui.teamId&&!isCancelled(m))events.push([m.date,(m.opponent||'Wedstrijd')+' · '+(stats.minutes??'–')+' min']);
+ }
+ for(const g of p.idp?.goals||[])if(g.reviewDate)events.push([g.reviewDate,'Doelbespreking · '+(g.title||g.status||'')]);
+ return html+`<details class="card cycle"><summary>Spelerstijdlijn · ${events.length}</summary>${events.sort((a,b)=>b[0].localeCompare(a[0])).map(([date,text])=>`<p>${esc(date+' · '+text)}</p>`).join('')||'Geen registraties'}</details>`;
+};
+const beforeExecution=trainingReviewForm;
+trainingReviewForm=function(t){
+ const e=t.trainingEvaluation||{};
+ return beforeExecution(t)+`<h3>Uitvoering · gepland ${(t.planItems||[]).reduce((n,x)=>n+number(x.duration),0)} min</h3>
+ <div class="form-grid">${[['minutes','Minuten','number'],['forms','Uitgevoerde vormen'],['groups','Werkelijke groepen'],['load','Geregistreerde belasting en eenheid'],['changes','Afwijkingen']].map(([key,title,type])=>`<label class="field">${title}<input class="input" type="${type||'text'}" min="0" id="actual-${key}" value="${esc(e.actual?.[key]??'')}"></label>`).join('')}</div>`;
+};
+const beforeDayCycle=renderTrainingDay;
+renderTrainingDay=function(){
+ const html=beforeDayCycle(),t=trainingById(ui.trainingId);
+ if(!t||t.teamId!==ui.teamId||isCancelled(t))return html;
+ const e=t.trainingEvaluation||{},slot=state.periodization?.weeklyTemplate?.[(new Date(t.date+'T12:00:00').getDay()+6)%7];
+ return html+`<section class="card cycle"><h2>Planning en uitvoering</h2><p>Weekaccent · ${esc(slot?.focus||'Niet ingesteld')} · ${esc(slot?.load||'')}</p><p>Werkelijk · ${esc(e.actual?.minutes||'–')} min</p><p>${esc([e.actual?.forms,e.actual?.groups,e.actual?.load,e.actual?.changes,e.next].filter(Boolean).join(' · '))}</p><button class="btn" data-training-review="${esc(t.id)}">Evaluatie en uitvoering</button></section>`;
+};
+const beforeCycleClick=handleClick;
+handleClick=function(event){
+ const b=event.target.closest('[data-cycle-limit],[data-cycle-step]');
+ if(!b||(!b.hasAttribute('data-cycle-limit')&&!b.hasAttribute('data-cycle-step')))return beforeCycleClick(event);
+ const team=activeTeam(),week=currentWeekKey();
+ if(b.hasAttribute('data-cycle-limit')){
+  const input=prompt('Aanwezigheidsdrempel in procenten (0–100)',team.radarLimit??75);
+  if(input===null)return;
+  if(!input.trim()||!Number.isFinite(+input)||+input<0||+input>100)return toast('Kies 0 tot 100');
+  team.radarLimit=+input;
+ }else{
+  const i=+b.dataset.cycleStep;
+  team.weekChecks||={};
+  const done=new Set(team.weekChecks[week]);
+  done.has(i)?done.delete(i):done.add(i);
+  team.weekChecks[week]=[...done];ui.cycleWeek=team.id+week;
+ }
+ save();
+};
+
 document.addEventListener('click',handleClick);
 $('#quickAdd').onclick=()=>{if(ui.page==='players')editPlayer();else if(ui.page==='matches')editMatch();else if(ui.page==='exercises')editExercise();else if(ui.page==='notes')editNote();else if(ui.page==='tactics')editTactic();else openTrainingTemplateChooser()};
 $('#importFile').onchange=e=>{const f=e.target.files[0];if(f)importBackup(f);e.target.value=''};

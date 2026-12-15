@@ -415,3 +415,10 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .exercise-card h2,.knowledge-card h2{font-size:clamp(16px,2vw,20px);overflow-wrap:anywhere}
 .exercise-card .btn,.knowledge-actions .btn{min-height:44px;white-space:normal}
 @media(max-width:739px){.exercise-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.exercise-filters select{min-width:0;width:100%;min-height:44px}.knowledge-toolbar .left,.knowledge-toolbar .right{width:100%}.knowledge-toolbar input,.knowledge-toolbar select{max-width:100%;width:100%}}
+.cycle {margin-block:0 16px;min-width:0;overflow-wrap:anywhere}
+.cycle-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+.cycle-row {display:flex;flex-wrap:wrap;gap:8px;margin-block:8px}
+.cycle summary,.cycle .btn {cursor:pointer;min-height:44px;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.cycle summary {padding-block:12px;font-weight:700}
+.cycle progress {width:100%;accent-color:var(--primary)}
+#pageTitle {font-size:clamp(1.05rem,4vw,1.8rem);word-break:normal;overflow-wrap:anywhere;white-space:normal;text-wrap:balance;overflow:visible}

@@ -599,3 +599,18 @@ for(const [list,duplicate] of [['trainings','duplicateTraining'],['matches','dup
     assert.equal(source.quickReflection.playerNote,'Persoonlijk');
   });
 }
+test('selectie negeert afgelasting, gastrol en datums na vertrek',()=>{
+ const a=createApp(),team=a.t.state.teams[0].id;
+ a.t.state.players=[{id:'p',primaryTeamId:team,teamIds:[team],endDate:'2026-02-01'}];
+ const t={date:'2026-01-02',teamId:team,attendance:{p:'Aanwezig'}};
+ const stats=a.t.attendanceStatsForTrainings('p',[t,{...t,cancelled:true},{...t,guestPlayers:[{playerId:'p'}]},{...t,date:'2026-02-02'}]);
+ assert.equal(stats.relevant,1);assert.equal(stats.pct,100);
+});
+test('weekreview blijft bij het gekozen team en de trainingsplanning blijft intact',()=>{
+ const a=createApp(),teams=a.t.state.teams;
+ const before=JSON.stringify(a.t.state.trainings);
+ const button={dataset:{cycleStep:'3'},hasAttribute:k=>k==='data-cycle-step'};
+ a.t.handleClick({target:{closest:()=>button}});
+ assert.equal(teams.filter(t=>t.weekChecks).length,1);
+ assert.equal(JSON.stringify(a.t.state.trainings),before);
+});
