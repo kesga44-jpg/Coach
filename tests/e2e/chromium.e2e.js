@@ -84,7 +84,7 @@ const PAGES=['dashboard','players','attendance','trainings','exercises','matches
     await page.screenshot({path:path.join(OUT,'ai-preview.png')});
     await page.click('#modal .modal-actions [value="cancel"]');await page.waitForTimeout(200);
     assert(sent===0,'niets verstuurd na annuleren');
-    await page.click('[data-run-assistant]');await page.waitForSelector('#aiPreviewBody');await page.click('#modalSave');await page.waitForTimeout(400);
+    await page.click('[data-run-assistant]');await page.waitForSelector('#aiPreviewBody');await page.click('#modalSave');await page.waitForFunction(()=>/Bron: lokaal AI-model/.test(document.querySelector('.assistant-box')?.textContent||''),null,{timeout:10000});
     assert(sent===1,'precies één verzoek na “Versturen”');
     assert(/Bron: lokaal AI-model/.test(await page.textContent('.assistant-box')),'bronlabel');
     await ctx.close();
@@ -106,7 +106,10 @@ const PAGES=['dashboard','players','attendance','trainings','exercises','matches
     const ctx=await browser.newContext(),page=await ctx.newPage(),errs=watch(page);
     await page.goto(base);await page.evaluate(()=>navigator.serviceWorker.ready);
     await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
-    await ctx.setOffline(true);await page.reload();await page.waitForTimeout(400);
+    await ctx.setOffline(true);
+    // WebKit can reject the navigation promise even when cached content is available.
+    await page.reload().catch(e=>{if(engine!=='webkit'||!e.message.includes('WebKit encountered an internal error'))throw e});
+    await page.waitForFunction(()=>document.querySelector('#app')?.innerHTML.length>200 && /Offline/.test(document.querySelector('#connectionState')?.textContent||''),null,{timeout:5000});
     assert((await page.$eval('#app',e=>e.innerHTML.length))>200,'app leeg offline');
     assert(/Offline/.test(await page.textContent('#connectionState')),'offline-indicator');
     await page.click('.side-nav [data-page="trainings"]');
