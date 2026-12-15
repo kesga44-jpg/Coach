@@ -1,3 +1,4 @@
+// attendanceStats vanaf 2.13 sluit de afgelaste training van 17 september uit.
 // Regressietests rekenregels: aanwezigheid, selecties, rugnummers en wedstrijdblad.
 // 1. Gouden vergelijking: op een vaste FICTIEVE dataset (tests/fixtures/rekenregels-dataset.json) en een vaste datum moeten de
 //    uitkomsten exact gelijk zijn aan v2.9.1 (main@9b74826). De hashes zijn met de v2.9.1-code berekend.
@@ -16,7 +17,7 @@ function fixedApp(){
 }
 const sha=v=>crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex');
 
-test('gouden vergelijking (fictieve dataset): aanwezigheid, tellingen, selectiewaarschuwingen en wedstrijdblad identiek aan v2.9.1',()=>{
+test('gouden vergelijking (fictieve dataset): aanwezigheid, tellingen, selectiewaarschuwingen en wedstrijdblad volgens referentie met correctie voor afgelasting',()=>{
   const a=fixedApp(),t=a.t,s=t.state,out={attendancePct:{},attendanceStats:{},trainingCounts:{},matchCounts:{},selection:{},sheet:{}};
   for(const team of s.teams)for(const p of s.players)out.attendancePct[team.id+'|'+p.id]=t.attendancePct(p.id,team.id);
   for(const p of s.players)out.attendanceStats[p.id]=t.attendanceStatsForTrainings(p.id,s.trainings.filter(x=>x.date<='2026-11-08'));
