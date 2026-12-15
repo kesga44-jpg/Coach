@@ -1,10 +1,8 @@
-// Optionele browsertest (Chromium via Playwright). Niet onderdeel van `npm test`/CI omdat Playwright een
-// extra (dev)afhankelijkheid is. Installeren: `npm i -D playwright && npx playwright install chromium`.
-// Draaien: `npm run test:e2e`. Schermafbeeldingen komen in tests/e2e/output/ (niet in git).
-// Mobiel = Chromium met iPhone/iPad-emulatie (viewport, touch, user-agent) — GEEN echte Safari/WebKit.
+// Browser QA in Chromium and WebKit; device emulation is not a physical device test.
 const http=require('http'),fs=require('fs'),path=require('path');
-let chromium,devices;
-try{({chromium,devices}=require('playwright'))}catch{console.error('Playwright niet geïnstalleerd');process.exit(1)}
+const engine=process.env.E2E_BROWSER||'chromium';
+let browserType,devices;
+try{const pw=require('playwright');browserType=pw[engine];devices=pw.devices}catch{console.error('Playwright niet geïnstalleerd');process.exit(1)}
 const ROOT=path.resolve(__dirname,'..','..'),OUT=path.join(__dirname,'output'),PORT=Number(process.env.E2E_PORT||8765);
 const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png'};
 fs.mkdirSync(OUT,{recursive:true});
@@ -19,7 +17,8 @@ const PAGES=['dashboard','players','attendance','trainings','exercises','matches
 (async()=>{
   await new Promise(r=>server.listen(PORT,'127.0.0.1',r));
   const base=`http://127.0.0.1:${PORT}/`;
-  const browser=await chromium.launch();
+  if(!['chromium','webkit'].includes(engine))throw new Error('Unsupported browser: '+engine);
+  const browser=await browserType.launch();
   const watch=page=>{const errs=[];page.on('pageerror',e=>errs.push(e.message));page.on('console',m=>{if(m.type()==='error'&&!/net::ERR|Failed to load resource/.test(m.text()))errs.push(m.text())});return errs};
 
   await step('desktop 1280: alle pagina\'s renderen zonder JavaScript-fouten',async()=>{
@@ -32,7 +31,7 @@ const PAGES=['dashboard','players','attendance','trainings','exercises','matches
   });
 
   for(const [label,dev] of [['iPhone 13',devices['iPhone 13']],['iPad (gen 7)',devices['iPad (gen 7)']]]){
-    await step(`${label} (Chromium-emulatie): navigatie zichtbaar, geen horizontaal scrollen`,async()=>{
+    await step(`${label} (${engine}-emulatie): navigatie zichtbaar, geen horizontaal scrollen`,async()=>{
       const {defaultBrowserType,...opts}=dev;const ctx=await browser.newContext(opts),page=await ctx.newPage(),errs=watch(page);
       await page.goto(base);await page.waitForTimeout(300);
       const mobile=opts.viewport.width<740;
