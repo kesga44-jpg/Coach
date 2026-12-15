@@ -7,9 +7,10 @@ const ROOT=path.resolve(__dirname,'..','..'),OUT=path.join(__dirname,'output'),P
 const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png'};
 fs.mkdirSync(OUT,{recursive:true});
 const server=http.createServer((q,r)=>{let p=decodeURIComponent(new URL(q.url,'http://x').pathname);if(p.endsWith('/'))p+='index.html';const f=path.join(ROOT,p);
+  if(p==='/api/chat' && q.method==='POST'){let body='';q.on('data',chunk=>body+=chunk);q.on('end',()=>{aiRequests++;r.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});r.end(JSON.stringify({message:{content:'ok'}}))});return}
   if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}
   r.writeHead(200,{'Content-Type':TYPES[path.extname(f)]||'application/octet-stream','Cache-Control':'no-cache'});fs.createReadStream(f).pipe(r)});
-const results=[];let failed=0;
+const results=[];let failed=0,aiRequests=0;
 async function step(name,fn){try{await fn();results.push(['OK',name]);console.log('ok   ',name)}catch(e){failed++;results.push(['FOUT',name,e.message]);console.log('FOUT ',name,'—',e.message)}}
 const assert=(c,m)=>{if(!c)throw new Error(m)};
 const PAGES=['dashboard','players','attendance','trainings','exercises','matches','tactics','gamemodel','season','stats','notes','knowledge','documents','assistant','settings'];
@@ -72,8 +73,7 @@ const PAGES=['dashboard','players','attendance','trainings','exercises','matches
   });
 
   await step('AI-preview: lokaal endpoint toont exact verzoek zonder namen; annuleren verstuurt niets',async()=>{
-    const ctx=await browser.newContext({viewport:{width:1280,height:900}}),page=await ctx.newPage();let sent=0;
-    await page.route('**/api/chat',r=>{sent++;r.fulfill({status:200,contentType:'application/json',body:'{"message":{"content":"ok"}}'})});
+    const ctx=await browser.newContext({viewport:{width:1280,height:900}}),page=await ctx.newPage();const before=aiRequests;
     await page.goto(base);await page.waitForTimeout(200);
     const names=await page.evaluate(()=>{const d=JSON.parse(localStorage.getItem('footballCoachDataV2'));d.ai={...d.ai,endpoint:location.origin+'/api/chat',model:'testmodel'};localStorage.setItem('footballCoachDataV2',JSON.stringify(d));return d.players.map(p=>p.name)});
     await page.reload();await page.click('.side-nav [data-page="assistant"]');
@@ -83,9 +83,9 @@ const PAGES=['dashboard','players','attendance','trainings','exercises','matches
     assert(body.includes('S1')&&!names.some(n=>body.includes(n)),'preview zonder namen');
     await page.screenshot({path:path.join(OUT,'ai-preview.png')});
     await page.click('#modal .modal-actions [value="cancel"]');await page.waitForTimeout(200);
-    assert(sent===0,'niets verstuurd na annuleren');
+    assert(aiRequests===before,'niets verstuurd na annuleren');
     await page.click('[data-run-assistant]');await page.waitForSelector('#aiPreviewBody');await page.click('#modalSave');await page.waitForFunction(()=>/Bron: lokaal AI-model/.test(document.querySelector('.assistant-box')?.textContent||''),null,{timeout:10000});
-    assert(sent===1,'precies één verzoek na “Versturen”');
+    assert(aiRequests===before+1,'precies één verzoek na “Versturen”');
     assert(/Bron: lokaal AI-model/.test(await page.textContent('.assistant-box')),'bronlabel');
     await ctx.close();
   });
