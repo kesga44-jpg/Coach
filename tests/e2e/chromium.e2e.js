@@ -44,6 +44,16 @@ const PAGES=['dashboard','players','attendance','trainings','exercises','matches
         await page.click(mobile?`.bottom-nav [data-page="${p}"]`:`.side-nav [data-page="${p}"]`);await page.waitForTimeout(150);
         const o=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);assert(o<=1,`pagina ${p}: ${o}px horizontale overloop`);
       }
+      if(mobile){
+        // Every secondary module must remain reachable through Meer.
+        for(const p of ['coachtoolkit','trainings','attendance','exercises','tactics','gamemodel','season','notes','knowledge','kennis','documents','assistant','settings']){
+          await page.click('.bottom-nav [data-page="more"]');
+          await page.click('#app [data-go="'+p+'"]');
+          await page.waitForFunction(()=>!document.querySelector('#app .more-link') && document.querySelector('#app').innerHTML.length>200);
+          const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);
+          assert(overflow<=1,'module '+p+': '+overflow+'px horizontale overloop');
+        }
+      }
       await page.screenshot({path:path.join(OUT,`${label.replace(/\W+/g,'-')}.png`)});
       assert(!errs.length,'fouten: '+errs.join(' | '));await ctx.close();
     });
