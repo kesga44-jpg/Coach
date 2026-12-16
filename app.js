@@ -32,9 +32,9 @@ function trainingTemplateMeta(t={}){return Object.prototype.hasOwnProperty.call(
 function trainingTemplateInfo(t){const m=trainingTemplateMeta(t);return `<div class="training-template-info"><span class="badge green">${esc(m.icon||'')} ${esc(t.templateName||m.name)}</span>${m.description?`<small class="muted">${esc(m.description)}</small>`:''}</div>`}
 function trainingDraftBase(){const d=new Date();d.setDate(d.getDate()+2);return {date:d.toLocaleDateString('sv-SE'),startTime:state.team.trainingTime||'20:00',teamId:ui.teamId,attendance:{},planItems:[]}}
 function presetDraft(key){const ok=Object.prototype.hasOwnProperty.call(TRAINING_PRESETS,key),m=TRAINING_PRESETS[ok?key:'free'];return {...trainingDraftBase(),templateKey:ok?key:'free',templateName:m.name,focus:m.focus||'',intensity:m.intensity||'Middel',trainingObjective:m.objective||'',teamFunction:m.teamFunction||'',teamTask:m.teamTask||'',workRest:m.workRest||''}}
-function customTemplateDraft(id){const tpl=(state.templates.trainings||[]).find(x=>x.id===id);if(!tpl)return presetDraft('free');const {id:_i,name,createdAt,...rest}=clone(tpl);return {...presetDraft('free'),...rest,...trainingDraftBase(),planItems:(rest.planItems||[]).map(x=>({...x,id:uid('pi')})),templateKey:'custom',templateName:name||'Eigen template'}}
+function customTemplateDraft(id){const tpl=(state.templates.trainings||[]).find(x=>x.id===id);if(!tpl)return presetDraft('free');const {id:_i,name,createdAt,guestPlayers,groupAssign,...rest}=clone(tpl);return {...presetDraft('free'),...rest,...trainingDraftBase(),planItems:(rest.planItems||[]).map(x=>({...x,id:uid('pi')})),templateKey:'custom',templateName:name||'Eigen template'}}
 function openTrainingTemplateChooser(){const presets=Object.entries(TRAINING_PRESETS).map(([k,m])=>`<button class="list-row" data-create-training-preset="${k}"><span>${esc(m.icon||'')} <strong>${esc(m.name)}</strong><small class="muted"> ${esc(m.description||'')}</small></span><strong>›</strong></button>`).join('');const custom=(state.templates.trainings||[]).map(x=>`<div class="list-row"><button class="link-button" data-use-training-template="${x.id}">${esc(x.name)}</button><button class="btn danger small-btn" data-delete-training-template="${x.id}">Verwijderen</button></div>`).join('');modal('Nieuwe training',`<div class="list">${presets}</div>${custom?`<h3>Eigen templates</h3><div class="list">${custom}</div>`:''}`,null,{onSave:closeModal,saveText:'Sluiten'})}
-function saveTrainingAsTemplate(id){const t=trainingById(id);if(!t)return;const name=(prompt('Naam van het template',t.focus||t.templateName||'Eigen template')||'').trim();if(!name)return;const {id:_i,date,attendance,squadPlayerIds,cancelled,trainingEvaluation,knvbCheck,quickReflection,coachNotes,notes,...rest}=clone(t);const list=state.templates.trainings,tpl={...rest,id:uid('tpl'),name,templateKey:'custom',planItems:(t.planItems||[]).map(x=>({...x,id:uid('pi')})),createdAt:new Date().toISOString()};list.push(tpl);if(save()===false){const i=list.indexOf(tpl);if(i>=0)list.splice(i,1);return}toast('Template opgeslagen')}
+function saveTrainingAsTemplate(id){const t=trainingById(id);if(!t)return;const name=(prompt('Naam van het template',t.focus||t.templateName||'Eigen template')||'').trim();if(!name)return;const {id:_i,date,attendance,squadPlayerIds,guestPlayers,groupAssign,cancelled,trainingEvaluation,knvbCheck,quickReflection,coachNotes,notes,...rest}=clone(t);const list=state.templates.trainings,tpl={...rest,id:uid('tpl'),name,templateKey:'custom',planItems:(t.planItems||[]).map(x=>({...x,id:uid('pi')})),createdAt:new Date().toISOString()};list.push(tpl);if(save()===false){const i=list.indexOf(tpl);if(i>=0)list.splice(i,1);return}toast('Template opgeslagen')}
 function deleteTrainingTemplate(id){if(!confirm('Template verwijderen?'))return;const before=state.templates.trainings;state.templates.trainings=before.filter(x=>x.id!==id);if(save()===false){state.templates.trainings=before;return}closeModal();toast('Template verwijderd')}
 const KNOWLEDGE_BUCKET='coach-knowledge';
 const KNOWLEDGE_LIBRARY=[
@@ -199,7 +199,16 @@ function valueExplanation(p,v){const labels={usage:'Wedstrijdgebruik',training:'
 function selectionWarnings(m){const starters=[...new Set(Object.values(m.lineup||{}).filter(Boolean))],bench=[...new Set(m.benchIds||[])],all=[...starters,...bench],warnings=[];if(starters.length!==11)warnings.push(`Basisopstelling bevat ${starters.length} in plaats van 11 spelers.`);if(!(m.lineup||{}).GK)warnings.push('Er staat geen keeper op de K-positie.');const dup=bench.filter(id=>starters.includes(id));if(dup.length)warnings.push(`${dup.length} speler(s) staan zowel in basis als op de bank.`);const conflicts=all.filter(id=>(state.matches||[]).some(o=>o.id!==m.id&&o.date&&o.date===m.date&&(o.teamId||'')!==(m.teamId||'')&&[...Object.values(o.lineup||{}),...(o.benchIds||[])].includes(id)));if(conflicts.length)warnings.push(`${conflicts.map(id=>playerById(id)?.name||id).join(', ')} staat op dezelfde speeldag ook in de selectie van een ander team.`);if(all.length<12)warnings.push(`De wedstrijdselectie bevat maar ${all.length} speler(s).`);return warnings}
 function safeOpenMatchSheet(id){const m=matchById(id);if(!m)return;const warnings=selectionWarnings(m);if(warnings.length&&!confirm('Controle wedstrijdselectie:\n\n• '+warnings.join('\n• ')+'\n\nWedstrijdblad toch openen?'))return;openMatchSheet(id)}
 function bulkAttendance(){const ev=trainingById(ui.attendanceId);if(!ev)return;const squad=eventSquad(ev);modal('Aanwezigheid in bulk',`<div class="form-grid"><div class="field full"><label>Status</label><select id="bulkStatus">${attendanceOptions('Aanwezig')}</select></div><div class="field full"><label>Spelers</label><div class="check-grid">${squad.map(p=>`<label class="check-item"><input type="checkbox" name="bulkAttendancePlayer" value="${p.id}" checked> ${esc(p.name)}</label>`).join('')}</div></div></div>`,()=>{const status=$('#bulkStatus').value,ids=$$('input[name=bulkAttendancePlayer]:checked').map(x=>x.value);ev.attendance??={};ids.forEach(id=>ev.attendance[id]=status);return true},{saveText:'Toepassen'})}
-function duplicateTraining(id){const t=trainingById(id);if(!t)return;const d=new Date(t.date+'T12:00:00');d.setDate(d.getDate()+7);const n=clone(t);n.id=uid('tr');n.date=d.toLocaleDateString('sv-SE');n.attendance={};n.quickReflection={};n.cancelled=false;n.squadPlayerIds=null;n.trainingEvaluation={};n.knvbCheck={};n.planItems=(n.planItems||[]).map(x=>({...x,id:uid('pi')}));if(number(n.seriesStep)>0&&number(n.seriesStep)<4)n.seriesStep=number(n.seriesStep)+1;state.trainings.push(n);ui.trainingId=n.id;save();toast('Training gedupliceerd naar '+fmtDate(n.date))}
+function duplicateTraining(id){const t=trainingById(id);if(!t)return;const d=new Date(t.date+'T12:00:00');d.setDate(d.getDate()+7);const n=clone(t);n.id=uid('tr');
+  for(const guest of n.guestPlayers||[]){
+    const oldKey='guest:'+guest.id;
+    guest.id=uid('guest');
+    if(Object.hasOwn(n.groupAssign||{},oldKey)){
+      n.groupAssign['guest:'+guest.id]=n.groupAssign[oldKey];
+      delete n.groupAssign[oldKey];
+    }
+  }
+  n.date=d.toLocaleDateString('sv-SE');n.attendance={};n.quickReflection={};n.cancelled=false;n.squadPlayerIds=null;n.trainingEvaluation={};n.knvbCheck={};n.planItems=(n.planItems||[]).map(x=>({...x,id:uid('pi')}));if(number(n.seriesStep)>0&&number(n.seriesStep)<4)n.seriesStep=number(n.seriesStep)+1;state.trainings.push(n);ui.trainingId=n.id;save();toast('Training gedupliceerd naar '+fmtDate(n.date))}
 function duplicateMatch(id){const m=matchById(id);if(!m)return;const d=new Date(m.date+'T12:00:00');d.setDate(d.getDate()+7);const n=clone(m);n.id=uid('m');n.date=d.toLocaleDateString('sv-SE');n.attendance={};n.quickReflection={};n.lineup={};n.benchIds=[];n.playerStats={};n.goalsFor='';n.goalsAgainst='';n.cancelled=false;n.checklist=Object.fromEntries(Object.keys(CHECKLIST_LABELS).map(k=>[k,false]));n.evaluation={good:'',improve:'',nextTraining:''};n.analysis={};state.matches.push(n);ui.matchId=n.id;save();toast('Wedstrijd gedupliceerd naar '+fmtDate(n.date))}
 function trainingReviewForm(t){const k=t.knvbCheck||{},e=t.trainingEvaluation||{};return `<div class="form-grid"><div class="field full"><label>Voetbaluitdaging / doel</label><textarea id="trChallenge">${esc(t.footballChallenge||t.focus||'')}</textarea><p class="muted tiny">Formuleer in waarneembaar handelen: wat moet team, linie of speler beter doen?</p></div><div class="field full"><h3>Vier eisen van een training</h3><div class="check-grid">${Object.entries(TRAINING_REQUIREMENTS).map(([key,label])=>`<label class="check-item"><input type="checkbox" id="knvb-${key}" ${k[key]?'checked':''}> ${label}</label>`).join('')}</div></div><div class="field full"><label>PMRS / coachpunten</label><textarea id="trPmrs" placeholder="Positie, Moment, Richting, Snelheid">${esc(e.pmrs||'')}</textarea></div><div class="field full"><label>Wat zag ik bij de spelers?</label><textarea id="trPlayersSeen">${esc(e.playersSeen||'')}</textarea></div><div class="field full"><label>Wat deed/zei ik als coach?</label><textarea id="trCoachActions">${esc(e.coachActions||'')}</textarea></div><div class="field full"><label>Wat ging goed?</label><textarea id="trGood">${esc(e.good||'')}</textarea></div><div class="field full"><label>Wat moet beter / volgende stap?</label><textarea id="trNext">${esc(e.next||'')}</textarea></div><div class="field full"><label>Feedback begeleidingsteam</label><textarea id="trStaffFeedback">${esc(e.staffFeedback||'')}</textarea></div></div>`}
 function editTrainingReview(id){const t=trainingById(id);if(!t)return;modal('Training evalueren · KNVB-kader',trainingReviewForm(t),()=>{t.footballChallenge=$('#trChallenge').value.trim();t.knvbCheck=Object.fromEntries(Object.keys(TRAINING_REQUIREMENTS).map(k=>[k,$(`#knvb-${k}`).checked]));t.trainingEvaluation={actual:Object.fromEntries(['minutes','forms','groups','load','changes'].map(k=>[k,$('#actual-'+k).value.trim()])),pmrs:$('#trPmrs').value.trim(),playersSeen:$('#trPlayersSeen').value.trim(),coachActions:$('#trCoachActions').value.trim(),good:$('#trGood').value.trim(),next:$('#trNext').value.trim(),staffFeedback:$('#trStaffFeedback').value.trim(),updatedAt:new Date().toISOString()};return true})}
@@ -1331,19 +1340,6 @@ eventAttendanceCounts=function(ev){
   return result;
 };
 function trainingGuestName(guest){return guest.playerId?playerFullName(playerById(guest.playerId))||guest.name:guest.name||'Gastspeler'}
-function addTrainingGuest(id=ui.trainingId){
-  const t=trainingById(id);if(!t)return;
-  const alreadySelected=new Set(eventPlayerIds(t));
-  const candidates=state.players.filter(p=>p.active!==false&&p.primaryTeamId!==t.teamId&&!alreadySelected.has(p.id)&&!(t.guestPlayers||[]).some(g=>g.playerId===p.id));
-  modal('Meetrainer toevoegen',`<div class="form-grid"><div class="field"><label>Type speler</label><select id="guestType"><option value="existing">Bestaande speler</option><option value="temporary">Tijdelijke gastspeler</option></select></div><div class="field"><label>Speler uit administratie</label><select id="guestPlayer" class="input"><option value="">Selecteer speler…</option>${candidates.map(p=>`<option value="${p.id}">${esc(playerFullName(p))} · ${esc(teamName(p.primaryTeamId))}</option>`).join('')}</select></div><div class="field"><label>Naam gastspeler</label><input id="guestName" class="input" placeholder="Voor- en achternaam"></div><div class="field"><label>Team gastspeler</label><input id="guestTeam" class="input" placeholder="Bijv. Full Speed O23-2"></div></div><p class="muted small">Meetrainers worden alleen aan deze training toegevoegd, niet aan de vaste O23-selectie of structurele opkomstpercentages.</p>`,()=>{
-    const temporary=$('#guestType').value==='temporary',player=playerById($('#guestPlayer').value),name=$('#guestName').value.trim();
-    if(temporary&&!name){toast('Vul de naam van de gastspeler in');return false}
-    if(!temporary&&!player){toast('Selecteer een speler uit de administratie');return false}
-    t.guestPlayers??=[];
-    t.guestPlayers.push({id:uid('guest'),playerId:temporary?'':player.id,name:temporary?name:playerFullName(player),teamName:temporary?$('#guestTeam').value.trim():teamName(player.primaryTeamId)});
-    return true;
-  },{saveText:'Speler toevoegen'});
-}
 renderAttendance=function(){
   const team=activeTeam(),events=state.trainings.filter(x=>x.teamId===team.id&&!isCancelled(x)).sort((a,b)=>b.date.localeCompare(a.date));
   const selected=trainingById(ui.attendanceId);
@@ -1358,7 +1354,7 @@ const renderTrainingDayLegacy=renderTrainingDay;
 renderTrainingDay=function(){
   const t=trainingById(ui.trainingId)||nextTraining(),html=renderTrainingDayLegacy();
   if(!t)return html;
-  const guests=(t.guestPlayers||[]).map(g=>`<div class="list-row"><span><strong>${esc(trainingGuestName(g))}</strong><small class="muted">${esc(g.teamName||'Meetrainer van ander team')}</small></span><button class="btn danger small-btn" data-remove-training-guest="${g.id}">Verwijderen</button></div>`).join('');
+  const guests=(t.guestPlayers||[]).map(g=>`<div class="list-row"><span><strong>${esc(trainingGuestName(g))}</strong><small class="muted">${esc(g.teamName||'Meetrainer van ander team')}</small></span><button class="btn danger small-btn" data-remove-training-guest="${esc(g.id)}" data-guest-training="${esc(t.id)}">Verwijderen</button></div>`).join('');
   const otherTeamPlayers=eventSquad(t).filter(p=>p.primaryTeamId!==t.teamId);
   return html+`<section class="card" style="margin-top:16px"><div class="card-head"><div><p class="eyebrow">TRAININGSGROEPEN</p><h2>Vaste ${esc(activeTeam()?.shortName||activeTeam()?.name||'team')} · ${eventSquad(t).length-otherTeamPlayers.length} spelers</h2><p class="muted small">Meetrainers staan los van de vaste spelersgroep.</p></div><button class="btn primary" data-add-training-guest="${t.id}">＋ Speler toevoegen</button></div>${otherTeamPlayers.length?`<h3>Beschikbaar vanuit andere teams (${otherTeamPlayers.length})</h3><div class="list">${otherTeamPlayers.map(p=>`<div class="list-row"><span><strong>${esc(playerFullName(p))}</strong><small class="muted">${esc(teamName(p.primaryTeamId))}</small></span><span class="badge orange">Ander team</span></div>`).join('')}</div>`:''}<h3 class="section-title">Meetrainers (${(t.guestPlayers||[]).length})</h3>${guests||'<div class="empty">Nog geen meetrainers bij deze training.</div>'}</section>`;
 };
@@ -1675,7 +1671,7 @@ function guestCandidates(t){
   const present=new Set(eventPlayerIds(t)),guests=new Set((t.guestPlayers||[]).map(g=>g.playerId).filter(Boolean));
   return state.players.filter(p=>p.active!==false&&!present.has(p.id)&&!guests.has(p.id)).sort(comparePlayersByLastName);
 }
-addTrainingGuest=function(id=ui.trainingId){
+function addTrainingGuest(id=ui.trainingId){
   const t=trainingById(id);if(!t)return;
   const candidates=guestCandidates(t),teamIds=[...new Set(candidates.map(p=>p.primaryTeamId))];
   const groupSelect=(t.groups||[]).length?`<div class="field"><label>Trainingsgroep</label><select id="guestGroup" class="input"><option value="">Geen groep</option>${t.groups.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select></div>`:'';
@@ -1699,8 +1695,12 @@ function filterGuestPicker(){
   const q=($('#guestSearch')?.value||'').trim().toLocaleLowerCase('nl'),team=$('#guestTeamFilter')?.value||'';
   $$('.guest-row').forEach(row=>{row.style.display=(!q||row.dataset.guestSearch.includes(q))&&(!team||row.dataset.guestTeam===team)?'':'none'});
 }
-function removeTrainingGuest(guestId){
-  const t=state.trainings.find(x=>(x.guestPlayers||[]).some(g=>g.id===guestId));if(!t)return;
+function removeTrainingGuest(guestId,trainingId){
+  // Oudere kopieën kunnen dezelfde gastcode hebben. Kies nooit de eerste bij twijfel.
+  const matches=state.trainings.filter(x=>(trainingId===undefined||x.id===trainingId)&&
+    (x.guestPlayers||[]).some(g=>g.id===guestId));
+  if(matches.length!==1)return toast('Open de training opnieuw om deze meetrainer te verwijderen.');
+  const t=matches[0];
   const key=`guest:${guestId}`;
   if(t.attendance?.[key]&&!confirm('Deze meetrainer heeft al een aanwezigheidsstatus bij deze training. Toch uit deze training verwijderen? Het spelersprofiel en andere trainingen blijven ongewijzigd.'))return;
   t.guestPlayers=t.guestPlayers.filter(g=>g.id!==guestId);
@@ -1729,7 +1729,7 @@ renderAttendance=function(){
   eventSquad(ev).forEach(p=>{const badge=trainingGroupBadge(ev,p.id);if(badge)html=html.replace(`<td class="player-name">${esc(playerFullName(p))}</td>`,`<td class="player-name">${esc(playerFullName(p))}${badge}</td>`)});
   (ev.guestPlayers||[]).forEach(g=>{
     const key=`guest:${g.id}`;
-    html=html.replace(`<td class="player-name">${esc(trainingGuestName(g))} <span class="badge orange">`,`<td class="player-name">${esc(trainingGuestName(g))}${trainingGroupBadge(ev,key)} <button class="btn danger small-btn" data-remove-training-guest="${g.id}" title="Uit deze training verwijderen">✕</button> <span class="badge orange">`);
+    html=html.replace(`<td class="player-name">${esc(trainingGuestName(g))} <span class="badge orange">`,`<td class="player-name">${esc(trainingGuestName(g))}${trainingGroupBadge(ev,key)} <button class="btn danger small-btn" data-remove-training-guest="${esc(g.id)}" data-guest-training="${esc(ev.id)}" title="Uit deze training verwijderen">✕</button> <span class="badge orange">`);
   });
   return html;
 };
@@ -1748,7 +1748,7 @@ handleClick=function(e){
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.addTrainingGuest)return addTrainingGuest(b.dataset.addTrainingGuest);
   if(b.dataset.removeTrainingGuest){
-    return removeTrainingGuest(b.dataset.removeTrainingGuest);
+    return removeTrainingGuest(b.dataset.removeTrainingGuest,b.dataset.guestTraining);
   }
   if(b.dataset.trainingGroups)return editTrainingGroups(b.dataset.trainingGroups);
   if(b.dataset.sheetExport)return runSheetExport(b.dataset.sheetExport,b.dataset.matchId);
@@ -1768,7 +1768,7 @@ handleClick=function(e){
    formaat als "Kennis exporteren"). Herstel vervangt de teamgegevens zoals voorheen, maar:
    - Kennis & Ontwikkeling wordt alleen AANGEVULD (dubbelen worden overgeslagen), nooit overschreven of verwijderd;
    - koppelingen naar versleutelde kennisbankoriginelen (knowledgeFiles) die lokaal bekend zijn blijven behouden. */
-const APP_VERSION='2.13.1';
+const APP_VERSION='2.13.2';
 const BACKUP_FORMAT='football_coach_backup';
 const BACKUP_FORMAT_VERSION=2;
 const BACKUP_MAX_BYTES=25*1024*1024;
