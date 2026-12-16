@@ -621,3 +621,43 @@ test('seizoenpercentage onderscheidt ontbrekende registratie en andere trainings
  const stats=a.t.attendanceStatsForTrainings('p',[t,{...t,squadPlayerIds:['ander']},{...t,attendance:{p:'Aanwezig'}},{...t,teamId:'ander',attendance:{p:'Aanwezig'}}]);
  assert.deepEqual({...stats},{relevant:2,filled:1,present:1,pct:50});
 });
+test('oude gedeelde gastcode verwijdert uitsluitend de gast van de aangeklikte training',()=>{
+ const {a}=trainingFixture();
+ const [one,two]=a.t.state.trainings;
+ for(const t of [one,two]){
+   t.guestPlayers=[{id:'zelfde',name:'Gast'}];
+   t.attendance['guest:zelfde']='Aanwezig';
+ }
+ a.t.setConfirm(()=>true);
+ a.t.removeTrainingGuest('zelfde');
+ assert.equal(one.guestPlayers.length,1);
+ const button={hasAttribute:()=>false,dataset:{removeTrainingGuest:'zelfde',guestTraining:two.id}};
+ a.t.handleClick({target:{closest:()=>button}});
+ assert.equal(two.guestPlayers.length,0);
+ assert.equal(one.guestPlayers.length,1);
+ assert.equal(one.attendance['guest:zelfde'],'Aanwezig');
+});
+test('training kopiëren geeft de gast een eigen code met dezelfde geplande groep',()=>{
+ const {a}=trainingFixture(),t=a.t.state.trainings[0];
+ t.guestPlayers=[{id:'origineel',name:'Gast'}];
+ t.groupAssign={'guest:origineel':'groep1'};
+ a.t.duplicateTraining(t.id);
+ const copy=a.t.state.trainings.at(-1),id=copy.guestPlayers[0].id;
+ assert.notEqual(id,'origineel');
+ assert.equal(copy.groupAssign['guest:'+id],'groep1');
+ assert.equal(copy.groupAssign['guest:origineel'],undefined);
+ assert.equal(t.groupAssign['guest:origineel'],'groep1');
+});
+test('nieuwe en oude trainingssjablonen geven geen gastgegevens door',()=>{
+ const {a}=trainingFixture(),t=a.t.state.trainings[0];
+ const run=code=>require('node:vm').runInContext(code,a.sandbox);
+ t.guestPlayers=[{id:'gast',name:'Gast'}];
+ t.groupAssign={'guest:gast':'groep1'};
+ run("prompt=()=>'Vorm';saveTrainingAsTemplate('t1')");
+ const tpl=a.t.state.templates.trainings[0];
+ assert.ok(!tpl.guestPlayers&&!tpl.groupAssign);
+ Object.assign(tpl,{guestPlayers:t.guestPlayers,groupAssign:t.groupAssign});
+ const draft=run("customTemplateDraft(state.templates.trainings[0].id)");
+ assert.ok(!draft.guestPlayers&&!draft.groupAssign);
+ assert.equal(tpl.guestPlayers.length,1);
+});
